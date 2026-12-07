@@ -1,0 +1,38 @@
+# Bricksum's image of Jorani. Same build as the upstream Dockerfile, with what a
+# restricted Kubernetes namespace needs: Apache listens on 8080 and runs as
+# www-data (uid 33) from the start, so the container needs neither root nor a
+# capability. The php:apache base image already makes Apache's run, lock and log
+# directories writable for any user.
+#
+# CI_ENV is set in Apache's config, not left to the container environment:
+# Jorani reads it from $_SERVER, which mod_php does not fill from the process
+# environment, so without this line the app runs in development mode (debug
+# bar on, which the --no-dev install below does not ship: every page is a 500).
+FROM composer:2 AS composer
+WORKDIR /app/legacy
+COPY legacy/composer.json legacy/composer.lock ./
+RUN composer install --ignore-platform-reqs --no-dev
+
+FROM php:8.5-apache
+RUN apt-get update && apt-get install -y zlib1g-dev \
+    libzip-dev \
+    libldap2-dev \
+    libfreetype6-dev \
+    libjpeg62-turbo-dev \
+    libpng-dev \
+    && docker-php-ext-configure zip \
+    && docker-php-ext-configure ldap --with-libdir="lib/$(dpkg-architecture -qDEB_HOST_MULTIARCH)" \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j"$(nproc)" gd ldap zip pdo pdo_mysql \
+    && rm -rf /var/lib/apt/lists/
+RUN a2enmod rewrite headers deflate filter \
+    && sed -i 's/^Listen 80$/Listen 8080/' /etc/apache2/ports.conf \
+    && sed -i 's/<VirtualHost \*:80>/<VirtualHost *:8080>/' /etc/apache2/sites-available/000-default.conf \
+    && mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    && printf 'SetEnv CI_ENV production\nServerName localhost\n' > /etc/apache2/conf-enabled/jorani.conf
+WORKDIR /var/www/html
+COPY --from=composer /app/legacy/vendor ./legacy/vendor
+COPY . .
+RUN chown www-data legacy/application/logs legacy/application/cache
+USER 33:33
+EXPOSE 8080

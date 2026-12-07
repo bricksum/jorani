@@ -78,6 +78,14 @@
                 <button type="submit" class="btn btn-primary"><i
                         class="mdi mdi-login"></i>&nbsp;<?php echo lang('session_login_button_login'); ?></button>
                 </form>
+                <?php // bricksum: Google sign-in button. Upstream kept the backend (session/oauth2) but dropped the
+                      // button when Google retired the gapi.auth2 library; this one uses Google Identity Services.
+                if (filter_var($this->config->item('oauth2_enabled'), FILTER_VALIDATE_BOOLEAN)
+                    && strtolower($this->config->item('oauth2_provider')) == 'google') { ?>
+                    <br />
+                    <button type="button" id="cmdGoogleSignIn" class="btn"><i
+                            class="mdi mdi-google"></i>&nbsp;Google</button>
+                <?php } ?>
             </div>
             <div class="span6" style="height:100%;">
                 <div class="row-fluid">
@@ -111,6 +119,10 @@
 </div>
 
 <script type="text/javascript" src="<?php echo base_url(); ?>assets/js/bootbox.min.js"></script>
+<?php if (filter_var($this->config->item('oauth2_enabled'), FILTER_VALIDATE_BOOLEAN)
+    && strtolower($this->config->item('oauth2_provider')) == 'google') { ?>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+<?php } ?>
 <script type="text/javascript">
     $(function () {
         <?php if ($this->config->item('csrf_protection') == TRUE) { ?>
@@ -144,6 +156,45 @@
         });
 
         $('#login').focus();
+
+        <?php if (filter_var($this->config->item('oauth2_enabled'), FILTER_VALIDATE_BOOLEAN)
+            && strtolower($this->config->item('oauth2_provider')) == 'google') { ?>
+            // bricksum: popup code flow. The backend exchanges the code with redirect_uri "postmessage"
+            // and signs in the active user whose e-mail matches the Google account.
+            $('#cmdGoogleSignIn').click(function () {
+                if (typeof google === 'undefined' || !google.accounts) {
+                    bootbox.alert("Google sign-in could not be loaded");
+                    return;
+                }
+                google.accounts.oauth2.initCodeClient({
+                    client_id: <?php echo json_encode($this->config->item('oauth2_client_id')); ?>,
+                    scope: 'openid email profile',
+                    ux_mode: 'popup',
+                    callback: function (response) {
+                        if (!response.code) {
+                            bootbox.alert("Google sign-in was cancelled");
+                            return;
+                        }
+                        $('#frmModalAjaxWait').modal('show');
+                        $.ajax({
+                            url: '<?php echo base_url(); ?>session/oauth2',
+                            type: 'POST',
+                            data: { auth_code: response.code }
+                        }).done(function (msg) {
+                            if (msg == 'OK') {
+                                window.location = '<?php echo base_url(); ?>';
+                            } else {
+                                $('#frmModalAjaxWait').modal('hide');
+                                bootbox.alert(msg);
+                            }
+                        }).fail(function () {
+                            $('#frmModalAjaxWait').modal('hide');
+                            bootbox.alert("Google sign-in failed");
+                        });
+                    }
+                }).requestCode();
+            });
+        <?php } ?>
 
         //Validate the form if the user press enter key in password field
         $('#password').keypress(function (e) {
