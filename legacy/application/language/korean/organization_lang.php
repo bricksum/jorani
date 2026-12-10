@@ -31,8 +31,8 @@ $lang['organization_index_popup_node_button_cancel'] = '취소';
 $lang['organization_index_popup_delete_title'] = '부서 삭제';
 $lang['organization_index_popup_delete_description'] = '부서 1개를 삭제하려고 합니다. 이 작업은 되돌릴 수 없습니다.';
 $lang['organization_index_popup_delete_confirm'] = '계속하시겠습니까?';
-$lang['organization_index_popup_delete_button_yes'] = '예';
-$lang['organization_index_popup_delete_button_no'] = '아니요';
+$lang['organization_index_popup_delete_button_yes'] = '삭제';
+$lang['organization_index_popup_delete_button_no'] = '취소';
 
 $lang['organization_index_popup_add_title'] = '직원 추가';
 $lang['organization_index_popup_add_button_ok'] = '확인';

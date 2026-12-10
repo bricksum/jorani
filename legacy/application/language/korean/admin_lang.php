@@ -90,3 +90,5 @@ $lang['admin_oauthclients_confirm_delete'] = '계속하시겠습니까?';
 $lang['admin_oauthclients_tab_sessions'] = '세션';
 $lang['admin_oauthclients_tab_sessions_description'] = '활성 REST API OAuth 세션 목록';
 $lang['admin_oauthclients_button_purge'] = '모두 삭제';
+
+$lang['admin_settings_title'] = '설정';

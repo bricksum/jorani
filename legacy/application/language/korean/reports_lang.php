@@ -29,7 +29,7 @@ $lang['reports_balance_popup_entity_button_cancel'] = '취소';
 
 $lang['reports_export_balance_title'] = '휴가 잔여 일수';
 
-$lang['reports_leaves_title'] = '휴가 신청';
+$lang['reports_leaves_title'] = '월별 휴가 보고서';
 $lang['reports_leaves_month_field'] = '월';
 $lang['reports_leaves_year_field'] = '연도';
 $lang['reports_leaves_field_entity'] = '부서 선택';

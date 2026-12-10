@@ -117,7 +117,7 @@
                 <td data-order="<?php echo $tmpEndDate; ?>">
                     <?php echo $enddate . ' (' . lang($leave['enddatetype']) . ')'; ?>
                 </td>
-                <td><?php echo $leave['duration']; ?></td>
+                <td class="num" data-order="<?php echo (float) $leave['duration']; ?>"><?php echo bx_days($leave['duration']); ?></td>
                 <td><?php echo $leave['type_name']; ?></td>
             </tr>
         <?php endforeach ?>
@@ -173,7 +173,7 @@
                     <td data-order="<?php echo $tmpEndDate; ?>">
                         <?php echo $enddate . ' (' . lang($leave['enddatetype']) . ')'; ?>
                     </td>
-                    <td><?php echo $leave['duration']; ?></td>
+                    <td class="num" data-order="<?php echo (float) $leave['duration']; ?>"><?php echo bx_days($leave['duration']); ?></td>
                     <td><?php echo $leave['type_name']; ?></td>
                 </tr>
             <?php endforeach ?>

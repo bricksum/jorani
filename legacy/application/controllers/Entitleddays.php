@@ -59,7 +59,7 @@ class Entitleddays extends CI_Controller
         $data['types'] = $this->types_model->getTypes();
         $this->load->model('users_model');
         $user = $this->users_model->getUsers($userId);
-        $data['employee_name'] = $user['firstname'] . ' ' . $user['lastname'];
+        $data['employee_name'] = bx_fullname($user['firstname'], $user['lastname']);
 
         if (!empty($user['contract'])) {
             $this->load->model('contracts_model');

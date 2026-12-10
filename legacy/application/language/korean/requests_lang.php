@@ -77,7 +77,7 @@ $lang['requests_delegations_popup_delegate_button_ok'] = '확인';
 $lang['requests_delegations_popup_delegate_button_cancel'] = '취소';
 $lang['requests_delegations_confirm_delete_message'] = '이 위임을 해제하시겠습니까?';
 $lang['requests_delegations_confirm_delete_cancel'] = '취소';
-$lang['requests_delegations_confirm_delete_yes'] = '예';
+$lang['requests_delegations_confirm_delete_yes'] = '삭제';
 
 $lang['requests_balance_title'] = '휴가 잔여 일수 (팀원)';
 $lang['requests_balance_description'] = '나에게 직접 보고하는 팀원의 휴가 잔여 일수입니다. 매니저가 아닌 경우 이 목록은 항상 비어 있습니다.';

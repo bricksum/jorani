@@ -584,7 +584,9 @@ if ($language_code != 'en') { ?>
             var row = $(e.target).closest("tr");
             id = String(row.find('.bx-row-menu').attr('data-id') || row.find('td:eq(0)').text()).trim(); // the button now carries a label, so the cell's text is not the id alone
             if (!/^\d+$/.test(id)) return; // the header, or an empty table
-            $('#bxContextName').text($.trim(row.find('td:eq(2)').text() + ' ' + row.find('td:eq(1)').text()));
+            var bxFirst = $.trim(row.find('td:eq(1)').text()), bxLast = $.trim(row.find('td:eq(2)').text());
+            // the same order as bx_fullname(): Korean names family name first with no space
+            $('#bxContextName').text(/[\uac00-\ud7a3]/.test(bxFirst + bxLast) ? bxLast + bxFirst : $.trim(bxFirst + ' ' + bxLast));
             $('.context').each(function () { // bricksum: built from the template each time, so the id is this row's
                 $(this).attr('href', $(this).attr('data-href').replace("{id}", id));
             });

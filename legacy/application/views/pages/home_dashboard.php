@@ -81,7 +81,7 @@ $base = base_url();
       <?php } else { ?>
         <ul class="bx-rows">
           <?php foreach ($bx_waiting as $r) { ?>
-            <li><span class="bx-what" style="color: inherit;"><?php echo html_escape(trim($r['lastname'] . ' ' . $r['firstname'])); ?>
+            <li><span class="bx-what" style="color: inherit;"><?php echo html_escape(bx_fullname($r['firstname'], $r['lastname'])); ?>
                 <span style="color: var(--muted);">· <?php echo $range($r); ?></span></span>
               <a class="btn" href="<?php echo $base; ?>requests"><?php echo $t['review']; ?></a></li>
           <?php } ?>
@@ -110,7 +110,7 @@ $base = base_url();
         <div class="bx-tl-head bx-tl-cell<?php echo $cls; ?>" title="<?php echo html_escape($bx_off[$d] ?? ''); ?>"><span><?php echo $t['wd'][(int) date('w', strtotime($d))]; ?></span><b><?php echo (int) date('j', strtotime($d)); ?></b></div>
       <?php }
       foreach ($bx_people as $p) { ?>
-        <div class="bx-tl-name"><?php echo html_escape(trim($p['lastname'] . ' ' . $p['firstname'])); ?></div>
+        <div class="bx-tl-name"><?php echo html_escape(bx_fullname($p['firstname'], $p['lastname'])); ?></div>
         <?php foreach ($days as $i => $d) {
             $cls = (isset($bx_off[$d]) ? ' is-off' : '') . ($d === $bx_today ? ' is-today' : '') . ($i >= 7 ? ' bx-week2' : '');
             $mark = '';

@@ -83,8 +83,8 @@ $lang['hr_leaves_button_list'] = '직원 목록';
 $lang['hr_leaves_popup_delete_title'] = '휴가 신청 삭제';
 $lang['hr_leaves_popup_delete_message'] = '휴가 신청 1건을 삭제합니다. 이 작업은 되돌릴 수 없습니다.';
 $lang['hr_leaves_popup_delete_question'] = '계속하시겠습니까?';
-$lang['hr_leaves_popup_delete_button_yes'] = '예';
-$lang['hr_leaves_popup_delete_button_no'] = '아니요';
+$lang['hr_leaves_popup_delete_button_yes'] = '삭제';
+$lang['hr_leaves_popup_delete_button_no'] = '취소';
 $lang['hr_leaves_deleted_title'] = '삭제된 휴가 신청 목록';
 
 $lang['hr_export_leaves_title'] = '신청된 휴가 목록';
@@ -130,8 +130,8 @@ $lang['hr_overtime_button_list'] = '직원 목록';
 $lang['hr_overtime_popup_delete_title'] = '초과 근무 신청 삭제';
 $lang['hr_overtime_popup_delete_message'] = '초과 근무 신청 1건을 삭제합니다. 이 작업은 되돌릴 수 없습니다.';
 $lang['hr_overtime_popup_delete_question'] = '계속하시겠습니까?';
-$lang['hr_overtime_popup_delete_button_yes'] = '예';
-$lang['hr_overtime_popup_delete_button_no'] = '아니요';
+$lang['hr_overtime_popup_delete_button_yes'] = '삭제';
+$lang['hr_overtime_popup_delete_button_no'] = '취소';
 
 $lang['hr_export_overtime_title'] = '초과 근무 신청 목록';
 $lang['hr_export_overtime_thead_id'] = 'ID';

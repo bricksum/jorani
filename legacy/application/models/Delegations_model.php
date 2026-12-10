@@ -35,7 +35,7 @@ class Delegations_model extends CI_Model
      */
     public function listDelegationsForManager(int $managerId): array
     {
-        $this->db->select('delegations.*, CONCAT(firstname, \' \', lastname) as delegate_name', FALSE);
+        $this->db->select('delegations.*, ' . bx_fullname_sql('') . ' as delegate_name', FALSE);
         $this->db->join('users', 'delegations.delegate_id = users.id');
         $this->db->where('manager_id', $managerId);
         $query = $this->db->get('delegations');

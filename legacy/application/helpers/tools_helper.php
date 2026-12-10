@@ -64,8 +64,8 @@ function setUserContext(CI_Controller $controller): void
             show_error('Forbidden: this link must be opened from Jorani itself.', 403);
         }
     }
-    $controller->fullname = $controller->session->userdata('firstname') . ' ' .
-        $controller->session->userdata('lastname');
+    $controller->fullname = bx_fullname($controller->session->userdata('firstname'),
+        $controller->session->userdata('lastname'));
     $controller->is_manager = $controller->session->userdata('is_manager');
     $controller->is_admin = $controller->session->userdata('is_admin');
     $controller->is_hr = $controller->session->userdata('is_hr');
@@ -252,3 +252,74 @@ if (!function_exists('cal_days_in_month')) {
 
 if (!defined('CAL_GREGORIAN'))
     define('CAL_GREGORIAN', 1);
+
+if (!function_exists('bx_fullname')) {
+    /**
+     * bricksum: the one way a person's name is shown. Korean names read family name then given name with
+     * no space ("한가람"); other names keep the given name first ("John Doe").
+     * @param string|null $firstname given name
+     * @param string|null $lastname family name
+     * @return string the display name
+     */
+    function bx_fullname(?string $firstname, ?string $lastname): string
+    {
+        $firstname = trim((string) $firstname);
+        $lastname = trim((string) $lastname);
+        if (preg_match('/\p{Hangul}/u', $firstname . $lastname)) {
+            return $lastname . $firstname;
+        }
+        return trim($firstname . ' ' . $lastname);
+    }
+}
+
+if (!function_exists('bx_fullname_sql')) {
+    /**
+     * bricksum: bx_fullname() as a MySQL expression, for queries that build the name themselves.
+     * @param string $table the table or alias that holds firstname and lastname ('' for none)
+     * @return string SQL expression (no alias)
+     */
+    function bx_fullname_sql(string $table = 'users'): string
+    {
+        $p = $table === '' ? '' : $table . '.';
+        return "IF(CONCAT({$p}firstname, {$p}lastname) REGEXP '[가-힣]', CONCAT({$p}lastname, {$p}firstname),"
+            . " TRIM(CONCAT({$p}firstname, ' ', {$p}lastname)))";
+    }
+}
+
+if (!function_exists('bx_days')) {
+    /**
+     * bricksum: a number of days as read in a list, "1일", "0.5일" (no trailing zeros).
+     * @param mixed $days the stored decimal (e.g. "1.000")
+     * @return string the formatted duration, escaped-safe (digits only)
+     */
+    function bx_days($days): string
+    {
+        if ($days === NULL || $days === '') {
+            return '';
+        }
+        $n = rtrim(rtrim(number_format((float) $days, 3, '.', ''), '0'), '.');
+        $fmt = lang('bx_days');
+        return sprintf($fmt ? $fmt : '%s d', $n);
+    }
+}
+
+if (!function_exists('bx_role_name')) {
+    /**
+     * bricksum: a role as read in the interface. The roles table holds English names; the language file
+     * translates them (key bx_role_<name>), and an unknown role shows as stored.
+     * @param string|null $name the role's stored name, or a comma-separated list of them
+     * @return string the display name(s), not escaped
+     */
+    function bx_role_name(?string $name): string
+    {
+        $CI = &get_instance();
+        $out = [];
+        foreach (explode(',', (string) $name) as $one) {
+            $one = trim($one);
+            if ($one === '') continue;
+            $line = $CI->lang->line('bx_role_' . strtolower(preg_replace('/\W+/', '_', $one)), FALSE);
+            $out[] = $line ? $line : $one;
+        }
+        return implode(', ', $out);
+    }
+}

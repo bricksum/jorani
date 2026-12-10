@@ -38,7 +38,7 @@ foreach ($requests as $request) {
     $date = new DateTime($request['date']);
     $startdate = $date->format(lang('global_date_format'));
     $sheet->setCellValue('A' . $line, $request['id']);
-    $sheet->setCellValue('B' . $line, $request['firstname'] . ' ' . $request['lastname']);
+    $sheet->setCellValue('B' . $line, bx_fullname($request['firstname'], $request['lastname']));
     $sheet->setCellValue('C' . $line, $startdate);
     $sheet->setCellValue('D' . $line, $request['duration']);
     $sheet->setCellValue('E' . $line, $request['cause']);

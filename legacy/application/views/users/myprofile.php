@@ -81,8 +81,9 @@
             </div>
         </div>
     </div>
+    <?php if (!empty($apps)) { // bricksum: the connected OAuth apps, only when there are some ?>
     <div class="span6">
-        <h2>Apps</h2>
+        <h2><?php echo $language_code === 'ko' ? '연결된 앱' : 'Apps'; ?></h2>
         <?php foreach ($apps as $app): ?>
             <div class="row-fluid">
                 <div class="span12">
@@ -93,6 +94,7 @@
             </div>
         <?php endforeach ?>
     </div>
+    <?php } ?>
 </div>
 
 <div class="row-fluid">

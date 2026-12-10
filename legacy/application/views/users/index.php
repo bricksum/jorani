@@ -63,7 +63,7 @@
                         <td><?php echo $users_item['login']; ?></td>
                         <td><a href="mailto:<?php echo $users_item['email']; ?>"><?php echo $users_item['email']; ?></a>
                         </td>
-                        <td><?php echo $users_item['roles_list']; ?></td>
+                        <td><?php echo html_escape(bx_role_name($users_item['roles_list'])); ?></td>
                     </tr>
                 <?php endforeach ?>
             </tbody>
@@ -113,10 +113,6 @@
     </div>
     <div class="modal-body">
         <img src="<?php echo base_url(); ?>assets/images/loading.gif">
-    </div>
-    <div class="modal-footer">
-        <button class="btn"
-            data-dismiss="modal"><?php echo lang('users_index_popup_password_button_cancel'); ?></button>
     </div>
 </div>
 

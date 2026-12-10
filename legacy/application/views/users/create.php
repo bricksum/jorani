@@ -97,7 +97,7 @@ echo form_open('users/create', $attributes); ?>
                     <?php foreach ($roles as $roles_item): ?>
                         <option value="<?php echo $roles_item['id'] ?>" <?php if ($roles_item['id'] == 2)
                                echo "selected"; ?>>
-                            <?php echo $roles_item['name'] ?>
+                            <?php echo html_escape(bx_role_name($roles_item['name'])); ?>
                         </option>
                     <?php endforeach ?>
                 </select>

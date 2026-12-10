@@ -266,7 +266,7 @@ class Organization_model extends CI_Model
         if (is_null($entityId)) { // bricksum: a user without a department
             return NULL;
         }
-        $this->db->select('users.id, CONCAT(users.firstname, \' \', users.lastname) as username, email', FALSE);
+        $this->db->select('users.id, ' . bx_fullname_sql('users') . ' as username, email', FALSE);
         $this->db->from('organization');
         $this->db->join('users', 'users.id = organization.supervisor');
         $this->db->where('organization.id', $entityId);

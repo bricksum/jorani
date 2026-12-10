@@ -90,3 +90,5 @@ $lang['admin_oauthclients_confirm_delete'] = 'Are you sure that you want to proc
 $lang['admin_oauthclients_tab_sessions'] = 'Sessions';
 $lang['admin_oauthclients_tab_sessions_description'] = 'List of active REST API OAuth Sessions';
 $lang['admin_oauthclients_button_purge'] = 'Purge';
+
+$lang['admin_settings_title'] = 'Settings';

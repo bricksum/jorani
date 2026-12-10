@@ -252,7 +252,7 @@ class Overtime_model extends CI_Model
      */
     public function detectNegativeOvertime(): array
     {
-        $this->db->select('overtime.*, CONCAT(users.firstname, \' \', users.lastname) as user_label', FALSE);
+        $this->db->select('overtime.*, ' . bx_fullname_sql('users') . ' as user_label', FALSE);
         $this->db->select('status.name as status_label');
         $this->db->join('users', 'users.id = overtime.employee');
         $this->db->join('status', 'overtime.status = status.id', 'inner');

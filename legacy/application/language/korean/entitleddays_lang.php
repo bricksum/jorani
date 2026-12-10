@@ -28,7 +28,7 @@ $lang['entitleddays_contract_index_button_cancel'] = '닫기';
 $lang['entitleddays_contract_mandatory_js_msg'] = '"" + fieldname + " 항목은 필수입니다."';
 $lang['entitleddays_contract_index_button_back'] = '휴가 규칙 목록으로 돌아가기';
 $lang['entitleddays_contract_confirm_delete_message'] = '정말 삭제하시겠습니까?';
-$lang['entitleddays_contract_confirm_delete_yes'] = '예';
+$lang['entitleddays_contract_confirm_delete_yes'] = '삭제';
 $lang['entitleddays_contract_confirm_delete_cancel'] = '취소';
 $lang['entitleddays_contract_index_field_step'] = '증감 단위';
 
@@ -52,7 +52,7 @@ $lang['entitleddays_user_index_button_cancel'] = '닫기';
 $lang['entitleddays_user_mandatory_js_msg'] = '"" + fieldname + " 항목은 필수입니다."';
 $lang['entitleddays_user_index_button_back'] = '직원 목록으로 돌아가기';
 $lang['entitleddays_user_confirm_delete_message'] = '정말 삭제하시겠습니까?';
-$lang['entitleddays_user_confirm_delete_yes'] = '예';
+$lang['entitleddays_user_confirm_delete_yes'] = '삭제';
 $lang['entitleddays_user_confirm_delete_cancel'] = '취소';
 $lang['entitleddays_user_index_field_step'] = '증감 단위';
 

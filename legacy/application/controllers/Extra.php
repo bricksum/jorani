@@ -102,7 +102,7 @@ class Extra extends CI_Controller
                 $this->load->model('users_model');
                 $data['name'] = $this->users_model->getName($data['extra']['employee']);
             } else {
-                $data['name'] = $employee['firstname'] . ' ' . $employee['lastname'];
+                $data['name'] = bx_fullname($employee['firstname'], $employee['lastname']);
             }
         } else {
             $data['name'] = '';
@@ -278,7 +278,7 @@ class Extra extends CI_Controller
                 $cc = join(',', $delegates);
             }
             $subject = $lang_mail->line('email_extra_request_reject_subject') . ' ' .
-                $user['firstname'] . ' ' . $user['lastname'];
+                bx_fullname($user['firstname'], $user['lastname']);
             sendMailByWrapper($this, $subject, $message, $manager['email'], $cc);
         }
     }

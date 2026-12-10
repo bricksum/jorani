@@ -368,7 +368,7 @@ class Hr extends CI_Controller
             $this->load->model('entitleddays_model');
             $this->load->model('users_model');
             $user = $this->users_model->getUsers($id);
-            $data['employee_name'] = $user['firstname'] . ' ' . $user['lastname'];
+            $data['employee_name'] = bx_fullname($user['firstname'], $user['lastname']);
             $this->load->model('contracts_model');
             $contract = $this->contracts_model->getContracts($user['contract']);
             $data['contract_name'] = $contract['name'];
@@ -493,7 +493,7 @@ class Hr extends CI_Controller
             $this->session->set_flashdata('msg', sprintf(lang('global_msg_error_forbidden'), 'hr/presence'));
             redirect('leaves');
         }
-        $data['employee_name'] = $employee['firstname'] . ' ' . $employee['lastname'];
+        $data['employee_name'] = bx_fullname($employee['firstname'], $employee['lastname']);
         $contract = empty($employee['contract']) ? [] : $this->contracts_model->getContracts($employee['contract']);
         if (!empty($contract)) {
             $data['contract_id'] = $contract['id'];

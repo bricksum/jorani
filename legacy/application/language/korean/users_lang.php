@@ -26,8 +26,8 @@ $lang['users_index_button_import_user'] = '사용자 가져오기';
 $lang['users_index_popup_delete_title'] = '사용자 삭제';
 $lang['users_index_popup_delete_message'] = '사용자 1명을 삭제합니다. 이 작업은 되돌릴 수 없습니다.';
 $lang['users_index_popup_delete_question'] = '계속하시겠습니까?';
-$lang['users_index_popup_delete_button_yes'] = '예';
-$lang['users_index_popup_delete_button_no'] = '아니요';
+$lang['users_index_popup_delete_button_yes'] = '삭제';
+$lang['users_index_popup_delete_button_no'] = '취소';
 $lang['users_index_popup_password_title'] = '비밀번호 변경';
 $lang['users_index_popup_password_button_cancel'] = '취소';
 $lang['users_index_popup_import_title'] = '사용자 가져오기';
@@ -130,7 +130,7 @@ $lang['users_employees_thead_email'] = '이메일';
 $lang['users_employees_thead_entity'] = '부서';
 
 $lang['users_reset_field_password'] = '비밀번호';
-$lang['users_reset_button_reset'] = '재설정';
+$lang['users_reset_button_reset'] = '변경';
 
 $lang['users_export_title'] = '사용자 목록';
 $lang['users_export_thead_id'] = 'ID';

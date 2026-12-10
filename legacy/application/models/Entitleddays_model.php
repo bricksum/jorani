@@ -230,7 +230,7 @@ class Entitleddays_model extends CI_Model
         //LEFT OUTER JOIN users ON entitleddays.employee = users.id 
         //LEFT OUTER JOIN contracts ON entitleddays.contract = contracts.id 
         //WHERE users.firstname IS NULL AND contracts.name IS NULL
-        $this->db->select('CONCAT(users.firstname, \' \', users.lastname) as user_label', FALSE);
+        $this->db->select(bx_fullname_sql('users') . ' as user_label', FALSE);
         $this->db->select('contracts.name as contract_label');
         $this->db->select('entitleddays.*');
         $this->db->from('entitleddays');

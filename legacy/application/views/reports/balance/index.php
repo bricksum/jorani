@@ -92,8 +92,8 @@ if ($language_code != 'en') { ?>
 
         //Init datepicker widget
         moment.locale('<?php echo $language_code; ?>');
-        $("#refdate").val(moment().format('L'));
-        $('#refdate').datepicker();
+        $('#refdate').datepicker({ dateFormat: 'yy-mm-dd' }); // bricksum: ISO, like every other date field
+        $('#refdate').datepicker('setDate', new Date());
 
         $("#frmSelectEntity").alert();
 

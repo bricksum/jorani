@@ -47,12 +47,12 @@
                                         class="mdi mdi-close nolink"></i></a>
                             </div>
                         </td>
-                        <td><?php echo $requests_item['firstname'] . ' ' . $requests_item['lastname']; ?></td>
+                        <td><?php echo html_escape(bx_fullname($requests_item['firstname'], $requests_item['lastname'])); ?></td>
                         <?php $date = new DateTime($requests_item['date']);
                         $tmpDate = $date->getTimestamp(); ?>
                         <td data-order="<?php echo $tmpDate; ?>"><?php echo $date->format(lang('global_date_format')); ?>
                         </td>
-                        <td><?php echo $requests_item['duration']; ?></td>
+                        <td class="num" data-order="<?php echo (float) $requests_item['duration']; ?>"><?php echo bx_days($requests_item['duration']); ?></td>
                         <td><?php echo lang($requests_item['status_name']); ?></td>
 
                     </tr>

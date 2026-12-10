@@ -105,7 +105,7 @@ class Users_model extends CI_Model
         }
         $record = $this->getUsers($id);
         if (!empty($record)) {
-            return $record['firstname'] . ' ' . $record['lastname'];
+            return bx_fullname($record['firstname'], $record['lastname']);
         }
         return '';
     }

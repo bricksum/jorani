@@ -18,8 +18,8 @@ $lang['positions_index_button_create'] = '직책 생성';
 $lang['positions_index_popup_title'] = '직책 삭제';
 $lang['positions_index_popup_description'] = '직책 1건을 삭제하려고 합니다. 이 작업은 되돌릴 수 없습니다.';
 $lang['positions_index_popup_confirm'] = '계속하시겠습니까?';
-$lang['positions_index_popup_button_yes'] = '예';
-$lang['positions_index_popup_button_no'] = '아니요';
+$lang['positions_index_popup_button_yes'] = '삭제';
+$lang['positions_index_popup_button_no'] = '취소';
 
 $lang['positions_create_title'] = '새 직책 생성';
 $lang['positions_create_field_name'] = '이름';

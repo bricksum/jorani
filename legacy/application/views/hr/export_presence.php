@@ -19,7 +19,7 @@ $spreadsheet = new Spreadsheet();
 $sheet = $spreadsheet->getActiveSheet();
 
 //Details about the employee
-$employee_name = $employee['firstname'] . ' ' . $employee['lastname'];
+$employee_name = bx_fullname($employee['firstname'], $employee['lastname']);
 $contract = empty($employee['contract']) ? [] : $this->contracts_model->getContracts($employee['contract']);
 if (!empty($contract)) {
     $contract_name = $contract['name'];

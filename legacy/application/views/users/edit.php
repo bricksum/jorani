@@ -92,7 +92,7 @@ if (isset($_GET['source'])) {
                 <select name="role[]" multiple="multiple" size="3">
                     <?php foreach ($roles as $roles_item): ?>
                         <option value="<?php echo $roles_item['id'] ?>" <?php if ((((int) $roles_item['id']) & ((int) $users_item['role'])))
-                               echo "selected" ?>><?php echo $roles_item['name'] ?></option>
+                               echo "selected" ?>><?php echo html_escape(bx_role_name($roles_item['name'])); ?></option>
                     <?php endforeach ?>
                 </select>
             </div>

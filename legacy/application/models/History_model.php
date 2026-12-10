@@ -49,7 +49,7 @@ class History_model extends CI_Model
      */
     public function getLeaveRequestsHistory(int $leaveId): array
     {
-        $this->db->select("CONCAT(users.firstname, ' ', users.lastname) as user_name", FALSE);
+        $this->db->select(bx_fullname_sql('users') . " as user_name", FALSE);
         $this->db->select('types.name as type_name, status.name as status_name');
         $this->db->select('leaves_history.*');
         $this->db->join('users', 'leaves_history.changed_by = users.id');
@@ -69,7 +69,7 @@ class History_model extends CI_Model
     public function getDeletedLeaveRequests(int $userId): array
     {
         $this->db->select('DISTINCT leaves_history.id', FALSE);
-        $this->db->select("CONCAT(users.firstname, ' ', users.lastname) as user_name", FALSE);
+        $this->db->select(bx_fullname_sql('users') . " as user_name", FALSE);
         $this->db->select("types.name as type_name, status.name as status_name, leaves_history.*");
         $this->db->join('users', 'leaves_history.changed_by = users.id');
         $this->db->join('users ul', 'leaves_history.employee = ul.id');

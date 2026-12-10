@@ -190,7 +190,7 @@ class Leaves extends CI_Controller
                 $this->load->model('users_model');
                 $data['name'] = $this->users_model->getName($data['leave']['employee']);
             } else {
-                $data['name'] = $employee['firstname'] . ' ' . $employee['lastname'];
+                $data['name'] = bx_fullname($employee['firstname'], $employee['lastname']);
             }
         } else {
             $data['name'] = '';
@@ -867,7 +867,7 @@ class Leaves extends CI_Controller
         $message = $this->parser->parse('emails/' . $manager['language'] . '/' . $emailModel, $data, TRUE);
 
         $to = $manager['email'];
-        $subject = $detailledSubject . ' ' . $user['firstname'] . ' ' . $user['lastname'];
+        $subject = $detailledSubject . ' ' . bx_fullname($user['firstname'], $user['lastname']);
         //Copy to the delegates, if any
         $cc = null;
         $delegates = $this->delegations_model->listMailsOfDelegates($manager['id']);

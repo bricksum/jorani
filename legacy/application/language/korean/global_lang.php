@@ -101,3 +101,7 @@ $lang['No'] = '아니요';
 
 $lang['global_ajax_timeout'] = '세션이 만료되었습니다. 다시 로그인하십시오';
 $lang['global_ajax_error'] = '예기치 않은 Ajax 오류';
+$lang['bx_days'] = '%s일';
+$lang['bx_role_admin'] = '관리자';
+$lang['bx_role_user'] = '사용자';
+$lang['bx_role_hr_admin'] = '인사 관리자';

@@ -963,7 +963,7 @@ class Leaves_model extends CI_Model
                 'title' => $entry->type,
                 'imageurl' => $imageUrl,
                 'start' => $startdate,
-                'color' => $color,
+                'color' => $color, 'className' => 'bx-st-' . (int) $entry->status, // bricksum: one status encoding, drawn by bricksum.css
                 'allDay' => $allDay,
                 'end' => $enddate,
                 'startdatetype' => $startdatetype,
@@ -1035,10 +1035,10 @@ class Leaves_model extends CI_Model
 
             $jsonevents[] = [
                 'id' => $entry->id,
-                'title' => $entry->firstname . ' ' . $entry->lastname,
+                'title' => bx_fullname($entry->firstname, $entry->lastname),
                 'imageurl' => $imageUrl,
                 'start' => $startdate,
-                'color' => $color,
+                'color' => $color, 'className' => 'bx-st-' . (int) $entry->status, // bricksum: one status encoding, drawn by bricksum.css
                 'allDay' => $allDay,
                 'end' => $enddate,
                 'startdatetype' => $startdatetype,
@@ -1109,10 +1109,10 @@ class Leaves_model extends CI_Model
 
             $jsonevents[] = [
                 'id' => $entry->id,
-                'title' => $entry->firstname . ' ' . $entry->lastname,
+                'title' => bx_fullname($entry->firstname, $entry->lastname),
                 'imageurl' => $imageUrl,
                 'start' => $startdate,
-                'color' => $color,
+                'color' => $color, 'className' => 'bx-st-' . (int) $entry->status, // bricksum: one status encoding, drawn by bricksum.css
                 'allDay' => $allDay,
                 'end' => $enddate,
                 'startdatetype' => $startdatetype,
@@ -1202,7 +1202,7 @@ class Leaves_model extends CI_Model
                     $color = '#c4242a';
                     break;  // Cancellation and Canceled
             }
-            $title = $entry->firstname . ' ' . $entry->lastname;
+            $title = bx_fullname($entry->firstname, $entry->lastname);
             //If the connected user can access to the leave request
             //(self, HR admin and manager), add a link and the acronym
             $url = '';
@@ -1228,7 +1228,7 @@ class Leaves_model extends CI_Model
                 'title' => $title,
                 'imageurl' => $imageUrl,
                 'start' => $startdate,
-                'color' => $color,
+                'color' => $color, 'className' => 'bx-st-' . (int) $entry->status, // bricksum: one status encoding, drawn by bricksum.css
                 'allDay' => $allDay,
                 'end' => $enddate,
                 'startdatetype' => $startdatetype,
@@ -1322,7 +1322,7 @@ class Leaves_model extends CI_Model
                     $color = '#c4242a';
                     break;  // Cancellation and Canceled
             }
-            $title = $entry->firstname . ' ' . $entry->lastname;
+            $title = bx_fullname($entry->firstname, $entry->lastname);
             //If the connected user can access to the leave request
             //(self, HR admin and manager), add a link and the acronym
             $url = '';
@@ -1348,7 +1348,7 @@ class Leaves_model extends CI_Model
                 'title' => $title,
                 'imageurl' => $imageUrl,
                 'start' => $startdate,
-                'color' => $color,
+                'color' => $color, 'className' => 'bx-st-' . (int) $entry->status, // bricksum: one status encoding, drawn by bricksum.css
                 'allDay' => $allDay,
                 'end' => $enddate,
                 'startdatetype' => $startdatetype,
@@ -1752,7 +1752,7 @@ class Leaves_model extends CI_Model
         $this->load->model('users_model');
         $employee = $this->users_model->getUsers($employeeId);
         $user = new stdClass;
-        $user->name = $employee['firstname'] . ' ' . $employee['lastname'];
+        $user->name = bx_fullname($employee['firstname'], $employee['lastname']);
         $user->manager = (int) $employee['manager'];  //To enable hiding confidential info in view
         $user->id = (int) $employee['id'];
         $user->days = array();
@@ -1947,7 +1947,7 @@ class Leaves_model extends CI_Model
      */
     public function detectDuplicatedRequests(): array
     {
-        $this->db->select('leaves.id, CONCAT(users.firstname, \' \', users.lastname) as user_label', FALSE);
+        $this->db->select('leaves.id, ' . bx_fullname_sql('users') . ' as user_label', FALSE);
         $this->db->select('leaves.startdate, types.name as type_label');
         $this->db->from('leaves');
         $this->db->join('(SELECT * FROM leaves) dup', 'leaves.employee = dup.employee' .
@@ -1971,7 +1971,7 @@ class Leaves_model extends CI_Model
      */
     public function detectWrongDateTypes(): array
     {
-        $this->db->select('leaves.*, CONCAT(users.firstname, \' \', users.lastname) as user_label', FALSE);
+        $this->db->select('leaves.*, ' . bx_fullname_sql('users') . ' as user_label', FALSE);
         $this->db->select('status.name as status_label');
         $this->db->from('leaves');
         $this->db->join('users', 'users.id = leaves.employee', 'inner');
@@ -1991,7 +1991,7 @@ class Leaves_model extends CI_Model
      */
     public function detectBalanceProblems(): array
     {
-        $query = $this->db->query('SELECT CONCAT(users.firstname, \' \', users.lastname) AS user_label,
+        $query = $this->db->query('SELECT ' . bx_fullname_sql('users') . ' AS user_label,
         contracts.id, contracts.name AS contract_label,
         types.name AS type_label,
         status.name AS status_label,
@@ -2016,7 +2016,7 @@ class Leaves_model extends CI_Model
      */
     public function detectOverlappingProblems(): array
     {
-        $query = $this->db->query('SELECT CONCAT(users.firstname, \' \', users.lastname) AS user_label,
+        $query = $this->db->query('SELECT ' . bx_fullname_sql('users') . ' AS user_label,
             contracts.id AS contract_id, contracts.name AS contract_label,
             status.name AS status_label,
             leaves.*

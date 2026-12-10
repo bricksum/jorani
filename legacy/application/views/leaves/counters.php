@@ -126,7 +126,7 @@ if ($language_code != 'en') { ?>
         echo $date->format(lang('global_date_format')); ?>';
         var dateFormat = { year: 'numeric', month: 'numeric', day: 'numeric' };
         var now = new Date();
-        var todayDate = now.toLocaleDateString('<?php echo $language_code; ?>', dateFormat);
+        var todayDate = toISODateLocal(now); // bricksum: ISO, like every other date field
         if (isDefault == 1) {
             $("#refdate").val(todayDate);
         } else {
@@ -135,6 +135,7 @@ if ($language_code != 'en') { ?>
 
         $("#refdate").datepicker({
             language: "<?php echo $language_code; ?>",
+            format: "yyyy-mm-dd",
             autoclose: true
         }).on('changeDate', function (e) {
             isoDate = toISODateLocal(e.date);

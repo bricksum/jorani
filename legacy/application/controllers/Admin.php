@@ -46,7 +46,7 @@ class Admin extends CI_Controller
     {
         $this->auth->checkIfOperationIsAllowed('list_settings');
         $data = getUserContext($this);
-        $data['title'] = 'application/config/config.php';
+        $data['title'] = lang('admin_settings_title'); // bricksum: a title, not a file path
         $data['help'] = $this->help->create_help_link('global_link_doc_page_settings');
         $this->load->view('templates/header', $data);
         $this->load->view('menu/index', $data);

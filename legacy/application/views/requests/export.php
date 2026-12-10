@@ -40,7 +40,7 @@ foreach ($requests as $request) {
     $date = new DateTime($request['enddate']);
     $enddate = $date->format(lang('global_date_format'));
     $sheet->setCellValue('A' . $line, $request['leave_id']);
-    $sheet->setCellValue('B' . $line, $request['firstname'] . ' ' . $request['lastname']);
+    $sheet->setCellValue('B' . $line, bx_fullname($request['firstname'], $request['lastname']));
     $sheet->setCellValue('C' . $line, $startdate);
     $sheet->setCellValue('D' . $line, lang($request['startdatetype']));
     $sheet->setCellValue('E' . $line, $enddate);

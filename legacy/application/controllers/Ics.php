@@ -239,7 +239,7 @@ class Ics extends CI_Controller
                     $startdate->setTimezone(new DateTimeZone("UTC"));
                     $enddate->setTimezone(new DateTimeZone("UTC"));
                     $vcalendar->add('VEVENT', array(
-                        'SUMMARY' => $event['firstname'] . ' ' . $event['lastname'],
+                        'SUMMARY' => bx_fullname($event['firstname'], $event['lastname']),
                         'CATEGORIES' => lang('leave'),
                         'DTSTART' => $startdate,
                         'DTEND' => $enddate,
@@ -285,7 +285,7 @@ class Ics extends CI_Controller
                     $startdate->setTimezone(new DateTimeZone("UTC"));
                     $enddate->setTimezone(new DateTimeZone("UTC"));
                     $vcalendar->add('VEVENT', array(
-                        'SUMMARY' => $event['firstname'] . ' ' . $event['lastname'],
+                        'SUMMARY' => bx_fullname($event['firstname'], $event['lastname']),
                         'CATEGORIES' => lang('leave'),
                         'DTSTART' => $startdate,
                         'DTEND' => $enddate,

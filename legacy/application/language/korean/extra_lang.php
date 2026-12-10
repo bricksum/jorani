@@ -21,8 +21,8 @@ $lang['extra_index_button_create'] = '새 신청';
 $lang['extra_index_popup_delete_title'] = '초과 근무 신청 삭제';
 $lang['extra_index_popup_delete_message'] = '초과 근무 신청 1건을 삭제하려고 합니다. 이 작업은 되돌릴 수 없습니다.';
 $lang['extra_index_popup_delete_question'] = '계속하시겠습니까?';
-$lang['extra_index_popup_delete_button_yes'] = '예';
-$lang['extra_index_popup_delete_button_no'] = '아니요';
+$lang['extra_index_popup_delete_button_yes'] = '삭제';
+$lang['extra_index_popup_delete_button_no'] = '취소';
 
 $lang['extra_create_title'] = '초과 근무 신청 등록';
 $lang['extra_create_field_date'] = '날짜';

@@ -52,7 +52,7 @@
                         </td>
                         <td><?php echo lang($extra['status_name']); ?></td>
                         <td data-order="<?php echo $tmpDate; ?>"><?php echo $date; ?></td>
-                        <td><?php echo $extra['duration']; ?></td>
+                        <td class="num" data-order="<?php echo (float) $extra['duration']; ?>"><?php echo bx_days($extra['duration']); ?></td>
                         <td><?php echo $extra['cause']; ?></td>
                     </tr>
                 <?php endforeach ?>
