@@ -86,6 +86,13 @@
                     <button type="button" id="cmdGoogleSignIn" class="btn"><i
                             class="mdi mdi-google"></i>&nbsp;Google</button>
                 <?php } ?>
+                <?php // bricksum: OpenID Connect sign-in (session/oidc redirects to the issuer).
+                if (filter_var($this->config->item('oauth2_enabled'), FILTER_VALIDATE_BOOLEAN)
+                    && strtolower($this->config->item('oauth2_provider')) == 'oidc') { ?>
+                    <br />
+                    <a href="<?php echo base_url(); ?>session/oidc" id="cmdOidcSignIn" class="btn"><i
+                            class="mdi mdi-key-variant"></i>&nbsp;<?php echo html_escape($this->config->item('oauth2_button_label')); ?></a>
+                <?php } ?>
             </div>
             <div class="span6" style="height:100%;">
                 <div class="row-fluid">

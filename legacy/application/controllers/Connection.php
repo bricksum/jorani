@@ -11,6 +11,7 @@ if (!defined('BASEPATH')) {
 }
 
 use League\OAuth2\Client\Provider\Google;
+use League\OAuth2\Client\Provider\GenericProvider;
 use League\OAuth2\Client\Token\AccessToken;
 
 /**
@@ -260,6 +261,84 @@ class Connection extends CI_Controller
         } else {
             $this->output->set_output('ERROR: Invalid OAuth2 token');
             return;
+        }
+    }
+
+    /**
+     * bricksum: the OpenID Connect provider (`oauth2_provider` = oidc), or NULL when it is not configured
+     */
+    private function oidcProvider(): ?GenericProvider
+    {
+        $enabled = filter_var($this->config->item('oauth2_enabled'), FILTER_VALIDATE_BOOLEAN);
+        if (!$enabled || strtolower((string) $this->config->item('oauth2_provider')) !== 'oidc') {
+            return NULL;
+        }
+        return new GenericProvider([
+            'clientId' => $this->config->item('oauth2_client_id'),
+            'clientSecret' => $this->config->item('oauth2_client_secret'),
+            'redirectUri' => base_url() . 'session/oidc/callback',
+            'urlAuthorize' => $this->config->item('oauth2_authorize_url'),
+            'urlAccessToken' => $this->config->item('oauth2_token_url'),
+            'urlResourceOwnerDetails' => $this->config->item('oauth2_userinfo_url'),
+            'scopes' => ['openid', 'email', 'profile'],
+            'scopeSeparator' => ' ',
+            'pkceMethod' => GenericProvider::PKCE_METHOD_S256,
+        ]);
+    }
+
+    /**
+     * bricksum: start an OpenID Connect sign-in (redirect to the issuer)
+     */
+    public function loginOidc(): void
+    {
+        $provider = $this->oidcProvider();
+        if (is_null($provider)) {
+            show_404();
+            return;
+        }
+        $url = $provider->getAuthorizationUrl();
+        $this->session->set_userdata('oidc_state', $provider->getState());
+        $this->session->set_userdata('oidc_pkce', $provider->getPkceCode());
+        redirect($url);
+    }
+
+    /**
+     * bricksum: end of an OpenID Connect sign-in. Signs in the existing, active user whose
+     * e-mail equals the issuer's `email` claim; never creates a user.
+     */
+    public function loginOidcCallback(): void
+    {
+        $provider = $this->oidcProvider();
+        if (is_null($provider)) {
+            show_404();
+            return;
+        }
+        $state = (string) $this->session->userdata('oidc_state');
+        $pkce = (string) $this->session->userdata('oidc_pkce');
+        $this->session->unset_userdata('oidc_state');
+        $this->session->unset_userdata('oidc_pkce');
+        $code = (string) $this->input->get('code');
+        $loggedin = FALSE;
+        if ($state !== '' && $code !== '' && hash_equals($state, (string) $this->input->get('state'))) {
+            try {
+                $provider->setPkceCode($pkce);
+                /** @var AccessToken $token */
+                $token = $provider->getAccessToken('authorization_code', ['code' => $code]);
+                $owner = $provider->getResourceOwner($token)->toArray();
+                $email = isset($owner['email']) ? (string) $owner['email'] : '';
+                if ($email !== '') {
+                    $this->load->model('users_model');
+                    $loggedin = $this->users_model->checkCredentialsEmail($email);
+                }
+            } catch (Exception $e) {
+                log_message('error', '{controllers/connection/loginOidcCallback} ' . $e->getMessage());
+            }
+        }
+        if ($loggedin === TRUE) {
+            redirect('home');
+        } else {
+            $this->session->set_flashdata('msg', lang('session_login_flash_bad_credentials'));
+            redirect('session/login');
         }
     }
 

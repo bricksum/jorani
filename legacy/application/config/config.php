@@ -568,9 +568,14 @@ $config['ldap_search_pattern'] = $env_str('LDAP_SEARCH_PATTERN', 'cn=%s'); // Le
 //____________________________________________________________________________
 //Oauth2 configuration
 $config['oauth2_enabled'] = $env_bool('OAUTH2_ENABLED', false);
-$config['oauth2_provider'] = $env_str('OAUTH2_PROVIDER', 'google'); // Supported providers: google
+$config['oauth2_provider'] = $env_str('OAUTH2_PROVIDER', 'google'); // Supported providers: google, oidc
 $config['oauth2_client_id'] = $env_str('OAUTH2_CLIENT_ID', '');
 $config['oauth2_client_secret'] = $env_str('OAUTH2_CLIENT_SECRET', '');
+// bricksum: provider `oidc` — any OpenID Connect issuer (authorization code + PKCE; the secret may stay empty for a public client)
+$config['oauth2_authorize_url'] = $env_str('OAUTH2_AUTHORIZE_URL', '');
+$config['oauth2_token_url'] = $env_str('OAUTH2_TOKEN_URL', '');
+$config['oauth2_userinfo_url'] = $env_str('OAUTH2_USERINFO_URL', '');
+$config['oauth2_button_label'] = $env_str('OAUTH2_BUTTON_LABEL', 'SSO');
 
 //____________________________________________________________________________
 //SAML configuration
