@@ -93,13 +93,18 @@ class Requests extends CI_Controller
             redirect('notfound');
         }
         $employee = $this->users_model->getUsers($leave['employee']);
-        $is_delegate = $this->delegations_model->isDelegateOfManager($this->user_id, $employee['manager']);
+        // bricksum: nobody accepts or rejects their own request through a delegation
+        $is_delegate = ($leave['employee'] != $this->user_id) && $this->delegations_model->isDelegateOfManager($this->user_id, $employee['manager']);
+        if ($leave['status'] != LMS_REQUESTED) { // bricksum: only a requested leave can be decided
+            $this->session->set_flashdata('msg', lang('requests_accept_flash_msg_error'));
+            redirect('requests');
+        }
         if (($this->user_id == $employee['manager']) || ($this->is_hr) || ($is_delegate)) {
             $this->leaves_model->switchStatus($id, LMS_ACCEPTED);
             $this->sendMail($id, LMS_REQUESTED_ACCEPTED);
             $this->session->set_flashdata('msg', lang('requests_accept_flash_msg_success'));
             if (isset($_GET['source'])) {
-                redirect($_GET['source']);
+                redirect(localPath($_GET['source'], 'requests'));
             } else {
                 redirect('requests');
             }
@@ -124,7 +129,12 @@ class Requests extends CI_Controller
             redirect('notfound');
         }
         $employee = $this->users_model->getUsers($leave['employee']);
-        $is_delegate = $this->delegations_model->isDelegateOfManager($this->user_id, $employee['manager']);
+        // bricksum: nobody accepts or rejects their own request through a delegation
+        $is_delegate = ($leave['employee'] != $this->user_id) && $this->delegations_model->isDelegateOfManager($this->user_id, $employee['manager']);
+        if ($leave['status'] != LMS_REQUESTED) { // bricksum: only a requested leave can be decided
+            $this->session->set_flashdata('msg', lang('requests_reject_flash_msg_error'));
+            redirect('requests');
+        }
         if (($this->user_id == $employee['manager']) || ($this->is_hr) || ($is_delegate)) {
             if (isset($_POST['comment']) && is_string($_POST['comment'])) {
                 $this->leaves_model->switchStatusAndComment($id, LMS_REJECTED, $_POST['comment']);
@@ -134,7 +144,7 @@ class Requests extends CI_Controller
             $this->sendMail($id, LMS_REQUESTED_REJECTED);
             $this->session->set_flashdata('msg', lang('requests_reject_flash_msg_success'));
             if (isset($_GET['source'])) {
-                redirect($_GET['source']);
+                redirect(localPath($_GET['source'], 'requests'));
             } else {
                 redirect('requests');
             }
@@ -159,13 +169,18 @@ class Requests extends CI_Controller
             redirect('notfound');
         }
         $employee = $this->users_model->getUsers($leave['employee']);
-        $is_delegate = $this->delegations_model->isDelegateOfManager($this->user_id, $employee['manager']);
+        // bricksum: nobody accepts or rejects their own request through a delegation
+        $is_delegate = ($leave['employee'] != $this->user_id) && $this->delegations_model->isDelegateOfManager($this->user_id, $employee['manager']);
+        if ($leave['status'] != LMS_CANCELLATION) { // bricksum: only a cancellation-requested leave can be decided
+            $this->session->set_flashdata('msg', lang('requests_cancellation_accept_flash_msg_error'));
+            redirect('requests');
+        }
         if (($this->user_id == $employee['manager']) || ($this->is_hr) || ($is_delegate)) {
             $this->leaves_model->switchStatus($id, LMS_CANCELED);
             $this->sendMail($id, LMS_CANCELLATION_CANCELED);
             $this->session->set_flashdata('msg', lang('requests_cancellation_accept_flash_msg_success'));
             if (isset($_GET['source'])) {
-                redirect($_GET['source']);
+                redirect(localPath($_GET['source'], 'requests'));
             } else {
                 redirect('requests');
             }
@@ -190,7 +205,12 @@ class Requests extends CI_Controller
             redirect('notfound');
         }
         $employee = $this->users_model->getUsers($leave['employee']);
-        $is_delegate = $this->delegations_model->isDelegateOfManager($this->user_id, $employee['manager']);
+        // bricksum: nobody accepts or rejects their own request through a delegation
+        $is_delegate = ($leave['employee'] != $this->user_id) && $this->delegations_model->isDelegateOfManager($this->user_id, $employee['manager']);
+        if ($leave['status'] != LMS_CANCELLATION) { // bricksum: only a cancellation-requested leave can be decided
+            $this->session->set_flashdata('msg', lang('requests_cancellation_reject_flash_msg_error'));
+            redirect('requests');
+        }
         if (($this->user_id == $employee['manager']) || ($this->is_hr) || ($is_delegate)) {
             //$this->leaves_model->switchStatus($id, LMS_ACCEPTED);
             if (isset($_POST['comment']) && is_string($_POST['comment'])) {
@@ -201,7 +221,7 @@ class Requests extends CI_Controller
             $this->sendMail($id, LMS_CANCELLATION_REQUESTED);
             $this->session->set_flashdata('msg', lang('requests_cancellation_reject_flash_msg_success'));
             if (isset($_GET['source'])) {
-                redirect($_GET['source']);
+                redirect(localPath($_GET['source'], 'requests'));
             } else {
                 redirect('requests');
             }
@@ -274,7 +294,7 @@ class Requests extends CI_Controller
             if (isset($manager) && is_numeric($delegation)) {
                 $this->output->set_content_type('text/plain');
                 $this->load->model('delegations_model');
-                $this->delegations_model->deleteDelegation($delegation);
+                $this->delegations_model->deleteDelegation((int) $delegation, (int) $manager);
                 $this->output->set_output($delegation);
             } else {
                 $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
@@ -295,6 +315,12 @@ class Requests extends CI_Controller
             if (is_numeric($manager) && is_numeric($delegate)) {
                 $this->output->set_content_type('text/plain');
                 $this->load->model('delegations_model');
+                $this->load->model('users_model');
+                $user = $this->users_model->getUsers((int) $delegate);
+                if ($delegate == $manager || empty($user['id']) || !$user['active']) { // bricksum: an existing, active user other than the manager
+                    $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
+                    return;
+                }
                 if (!$this->delegations_model->isDelegateOfManager($delegate, $manager)) {
                     $id = $this->delegations_model->addDelegate($manager, $delegate);
                     $this->output->set_output($id);

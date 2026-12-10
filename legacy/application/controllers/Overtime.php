@@ -83,13 +83,18 @@ class Overtime extends CI_Controller
             redirect('notfound');
         }
         $employee = $this->users_model->getUsers($extra['employee']);
-        $is_delegate = $this->delegations_model->isDelegateOfManager($this->user_id, $employee['manager']);
+        // bricksum: nobody decides their own request through a delegation, and only a requested one
+        $is_delegate = ($extra['employee'] != $this->user_id) && $this->delegations_model->isDelegateOfManager($this->user_id, $employee['manager']);
+        if ($extra['status'] != LMS_REQUESTED) {
+            $this->session->set_flashdata('msg', lang('overtime_accept_flash_msg_error'));
+            redirect('overtime');
+        }
         if (($this->user_id == $employee['manager']) || ($this->is_hr) || ($is_delegate)) {
             $this->overtime_model->acceptExtra($id);
             $this->sendMail($id);
             $this->session->set_flashdata('msg', lang('overtime_accept_flash_msg_success'));
             if (isset($_GET['source'])) {
-                redirect($_GET['source']);
+                redirect(localPath($_GET['source'], 'overtime'));
             } else {
                 redirect('overtime');
             }
@@ -114,13 +119,18 @@ class Overtime extends CI_Controller
             redirect('notfound');
         }
         $employee = $this->users_model->getUsers($extra['employee']);
-        $is_delegate = $this->delegations_model->isDelegateOfManager($this->user_id, $employee['manager']);
+        // bricksum: nobody decides their own request through a delegation, and only a requested one
+        $is_delegate = ($extra['employee'] != $this->user_id) && $this->delegations_model->isDelegateOfManager($this->user_id, $employee['manager']);
+        if ($extra['status'] != LMS_REQUESTED) {
+            $this->session->set_flashdata('msg', lang('overtime_reject_flash_msg_error'));
+            redirect('overtime');
+        }
         if (($this->user_id == $employee['manager']) || ($this->is_hr) || ($is_delegate)) {
             $this->overtime_model->rejectExtra($id);
             $this->sendMail($id);
             $this->session->set_flashdata('msg', lang('overtime_reject_flash_msg_success'));
             if (isset($_GET['source'])) {
-                redirect($_GET['source']);
+                redirect(localPath($_GET['source'], 'overtime'));
             } else {
                 redirect('overtime');
             }

@@ -157,9 +157,10 @@ class Delegations_model extends CI_Model
     /**
      * Delete a delegation from the database
      * @param int $delegationId identifier of the delegation
+     * @param int $managerId identifier of the manager who owns it
      */
-    public function deleteDelegation(int $delegationId): void
+    public function deleteDelegation(int $delegationId, int $managerId): void
     {
-        $this->db->delete('delegations', array('id' => $delegationId));
+        $this->db->delete('delegations', array('id' => $delegationId, 'manager_id' => $managerId)); // bricksum: only a delegation of this manager
     }
 }
