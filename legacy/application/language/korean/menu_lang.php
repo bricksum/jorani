@@ -14,7 +14,7 @@ $lang['menu_banner_tip_myprofile'] = '내 정보 보기';
 $lang['menu_banner_tip_reset'] = '비밀번호 재설정';
 $lang['menu_password_popup_title'] = '비밀번호 변경';
 $lang['menu_password_popup_button_cancel'] = '취소';
-$lang['menu_leaves_request_button'] = '새 신청';
+$lang['menu_leaves_request_button'] = '휴가 신청';
 
 $lang['menu_admin_title'] = '관리자';
 $lang['menu_admin_list_users'] = '사용자 목록';
