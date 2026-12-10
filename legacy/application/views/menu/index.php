@@ -19,9 +19,6 @@ $this->lang->load('menu', $language); ?>
     <div class="modal-body" id="frmChangeMyPwdBody">
       <img src="<?php echo base_url(); ?>assets/images/loading.gif">
     </div>
-    <div class="modal-footer">
-      <button class="btn" data-dismiss="modal"><?php echo lang('menu_password_popup_button_cancel'); ?></button>
-    </div>
   </div>
 
   <script type="text/javascript">
@@ -52,7 +49,7 @@ if ($is_manager == TRUE) {
     if ($bxOvertime) $items[] = ['overtime', lang('menu_validation_overtime'), (int) $requested_extra_count];
     $items[] = ['requests/collaborators', lang('menu_validation_collaborators'), 0];
     $items[] = ['requests/delegations', lang('menu_validation_delegations'), 0];
-    $items[] = ['requests/balance', lang('menu_hr_report_leave_balance'), 0];
+    $items[] = ['requests/balance', lang('menu_validation_balance'), 0];
     $bxGroups[] = [lang('menu_validation_title'), TRUE, $items];
 }
 $items = [['calendar/individual', lang('menu_calendar_individual'), 0], ['calendar/year', lang('menu_calendar_year'), 0]];
@@ -102,14 +99,18 @@ foreach ($bxGroups as $g) {
 }
 $urlLogout = $this->config->item('saml_enabled') === TRUE ? 'api/slo' : 'session/logout';
 ?>
-<input type="checkbox" id="bxNavToggle" class="bx-nav-toggle" aria-hidden="true">
 <header class="bx-topbar">
-  <label for="bxNavToggle" class="bx-topbar-menu" aria-label="<?php echo $bxKo ? '메뉴' : 'Menu'; ?>"><i class="mdi mdi-menu"></i></label>
+  <button type="button" class="bx-topbar-menu" id="bxNavOpen" aria-label="<?php echo $bxKo ? '메뉴' : 'Menu'; ?>" aria-expanded="false" aria-controls="bxSide"><i class="mdi mdi-menu" aria-hidden="true"></i></button>
   <a href="<?php echo base_url(); ?>home" class="bx-brand"><span class="bx-mark" aria-hidden="true"></span><?php echo $bxKo ? 'Bricksum 휴가' : 'Bricksum Leave'; ?></a>
+  <a class="bx-topbar-new" href="<?php echo base_url(); ?>leaves/create"><i class="mdi mdi-plus" aria-hidden="true"></i><?php echo $bxKo ? '신청' : 'Request'; ?></a>
 </header>
-<nav class="bx-side" aria-label="<?php echo $bxKo ? '주 메뉴' : 'Main'; ?>">
-  <a href="<?php echo base_url(); ?>home" class="bx-brand"><span class="bx-mark" aria-hidden="true"></span><?php echo $bxKo ? 'Bricksum 휴가' : 'Bricksum Leave'; ?></a>
+<nav class="bx-side" id="bxSide" aria-label="<?php echo $bxKo ? '주 메뉴' : 'Main'; ?>">
+  <div class="bx-side-head">
+    <a href="<?php echo base_url(); ?>home" class="bx-brand"><span class="bx-mark" aria-hidden="true"></span><?php echo $bxKo ? 'Bricksum 휴가' : 'Bricksum Leave'; ?></a>
+    <button type="button" class="bx-side-close" id="bxNavClose" aria-label="<?php echo $bxKo ? '메뉴 닫기' : 'Close menu'; ?>"><i class="mdi mdi-close" aria-hidden="true"></i></button>
+  </div>
   <a class="bx-new" href="<?php echo base_url(); ?>leaves/create"><i class="mdi mdi-plus"></i><?php echo lang('menu_leaves_request_button'); ?></a>
+  <div class="bx-side-nav">
   <a class="bx-item<?php echo $bxActive === 'home' ? ' is-active' : ''; ?>" href="<?php echo base_url(); ?>home"><?php echo $bxKo ? '홈' : 'Home'; ?></a>
   <?php foreach ($bxGroups as $g) {
       $open = $g[1];
@@ -121,6 +122,7 @@ $urlLogout = $this->config->item('saml_enabled') === TRUE ? 'api/slo' : 'session
       <?php } ?>
     </details>
   <?php } ?>
+  </div>
   <div class="bx-user">
     <a class="bx-item" href="<?php echo base_url(); ?>users/myprofile" title="<?php echo lang('menu_banner_tip_myprofile'); ?>"><i class="mdi mdi-account-circle-outline"></i><span><?php echo html_escape($fullname); ?></span></a>
     <?php if ($this->config->item('ldap_enabled') === FALSE && $this->config->item('saml_enabled') === FALSE) { ?>
@@ -129,7 +131,22 @@ $urlLogout = $this->config->item('saml_enabled') === TRUE ? 'api/slo' : 'session
     <a class="bx-item" href="<?php echo base_url() . $urlLogout; ?>"><i class="mdi mdi-logout"></i><span><?php echo lang('menu_banner_logout'); ?></span></a>
   </div>
 </nav>
-<label for="bxNavToggle" class="bx-scrim" aria-hidden="true"></label>
+<div class="bx-scrim" id="bxScrim" aria-hidden="true"></div>
+<script>
+  // the phone menu: a sheet opened by a real button, closed by its close button, the scrim or Esc
+  (function () {
+    var side = document.getElementById('bxSide'), open = document.getElementById('bxNavOpen');
+    function set(on) {
+      document.body.classList.toggle('bx-nav-open', on);
+      open.setAttribute('aria-expanded', on ? 'true' : 'false');
+      if (on) { document.getElementById('bxNavClose').focus(); } else if (document.activeElement && side.contains(document.activeElement)) { open.focus(); }
+    }
+    open.addEventListener('click', function () { set(true); });
+    document.getElementById('bxNavClose').addEventListener('click', function () { set(false); });
+    document.getElementById('bxScrim').addEventListener('click', function () { set(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('bx-nav-open')) set(false); });
+  })();
+</script>
 
 <div id="wrap">
   <div class="container-fluid">

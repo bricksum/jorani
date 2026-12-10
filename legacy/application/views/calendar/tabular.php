@@ -39,7 +39,7 @@
                 title="<?php echo lang('calendar_tabular_button_previous'); ?>"><i
                     class="mdi mdi-chevron-left"></i></button>
             <input type="text" style="cursor:pointer;" id="txtMonthYear" name="txtMonthYear"
-                value="<?php echo $monthName . ' ' . $year; ?>" class="input-medium" readonly />
+                value="<?php echo html_escape($language_code === 'ko' ? $year . '년 ' . $monthName : $monthName . ' ' . $year); ?>" class="input-medium" readonly />
             <button id="cmdNext" class="btn btn-primary" title="<?php echo lang('calendar_tabular_button_next'); ?>"><i
                     class="mdi mdi-chevron-right"></i></button>
         </div>
@@ -223,8 +223,7 @@
                 }
             });
         // Update the text view containing the date
-        var fullDate = moment().date(1).month(month).year(year).format("MMMM");
-        fullDate = fullDate + ' ' + year;
+        var fullDate = moment().date(1).month(month).year(year).format('<?php echo $language_code === 'ko' ? 'YYYY년 MMMM' : 'MMMM YYYY'; ?>');
         $("#txtMonthYear").val(fullDate);
     }
 

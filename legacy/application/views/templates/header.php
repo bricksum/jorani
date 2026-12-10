@@ -13,13 +13,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta charset="utf-8">
-    <title><?php echo $title ?> - Jorani</title>
+    <title><?php echo $title ?> - <?php echo ($language_code ?? "") === "ko" ? "Bricksum 휴가" : "Bricksum Leave"; ?></title>
     <?php echo debugbar_head(); ?>
     <link href="<?php echo base_url(); ?>assets/bootstrap/css/bootstrap.min.css" rel="stylesheet">
     <link href="<?php echo base_url(); ?>assets/bootstrap/css/bootstrap-responsive.min.css" rel="stylesheet">
     <link rel="stylesheet" href="<?php echo base_url(); ?>assets/dist/legacy.css">
     <?php // bricksum: the restyle (tokens, shell, tables, forms, status pills); everything upstream stays underneath ?>
-    <link rel="stylesheet" href="<?php echo base_url(); ?>assets/css/bricksum.css?v=6">
+    <link rel="stylesheet" href="<?php echo base_url(); ?>assets/css/bricksum.css?v=8">
     <?php CI_Controller::get_instance()->load->helper('language');
     $this->lang->load('global', $language); ?>
     <!--[if lte IE 9]>

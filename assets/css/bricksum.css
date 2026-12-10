@@ -73,7 +73,7 @@ body:has(.bx-side) { padding-left: var(--side); }
 .bx-mark::before { content: ""; position: absolute; left: 0; top: 0; width: 20px; height: 9px; border-radius: 2px; background: var(--accent); }
 .bx-mark::after { content: ""; position: absolute; left: 0; top: 11px; width: 9px; height: 9px; border-radius: 2px; background: var(--accent);
   box-shadow: 11px 0 0 var(--data); }
-.bx-new { display: flex; align-items: center; justify-content: center; gap: 6px; height: 36px; margin: 0 2px 14px;
+.bx-new { display: flex; align-items: center; justify-content: center; gap: 6px; height: 36px; margin: 0 0 14px;
   border-radius: var(--radius-control); background: var(--accent); color: #fff; font-weight: 500; text-decoration: none; }
 .bx-new:hover, .bx-new:focus { background: #333; color: #fff; text-decoration: none; }
 .bx-item { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 10px; border-radius: var(--radius-control);
@@ -388,3 +388,212 @@ table.bx-tabular thead td b { font-weight: 500; }
 table.bx-tabular td.currentday-border { box-shadow: none; background-color: #f3f7fd; }
 table.bx-tabular td.allrequested, table.bx-tabular td.allplanned { color: var(--text); }
 .bx-row-menu::before { content: attr(data-label); } /* drawn here so the cell's text and the list export stay the bare id */
+
+/* ---------- round 5: the review's fixes */
+
+/* sidebar: the brand and the primary action stay, the nav scrolls, the account block is pinned */
+.bx-side { overflow: hidden; padding-bottom: 8px; }
+.bx-side-head { display: flex; align-items: center; justify-content: space-between; }
+.bx-side-close { display: none; }
+.bx-side-nav { flex: 1 1 auto !important; min-height: 0; overflow-y: auto; margin: 0 -12px 0 0; padding: 0 12px 8px 0; scrollbar-width: thin; }
+.bx-user { margin-top: 0; padding-top: 8px; }
+.bx-user .bx-item { min-height: 30px; }
+.bx-topbar-menu { background: none; border: 0; color: var(--text); }
+.bx-topbar-new { display: none; }
+.bx-scrim { display: none; }
+@media (max-width: 979px) {
+  .bx-topbar .bx-brand { flex: 1; }
+  .bx-topbar-new { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 12px 0 8px; margin-right: 4px;
+    border-radius: var(--radius-control); background: var(--accent); color: #fff; font-size: 13px; font-weight: 500; text-decoration: none; }
+  .bx-topbar-new:hover, .bx-topbar-new:focus { background: #333; color: #fff; text-decoration: none; }
+  .bx-side-close { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: -8px -4px 0 0;
+    background: none; border: 0; border-radius: var(--radius-control); font-size: 20px; color: var(--text); }
+  .bx-side-close:hover { background: var(--raised); }
+  body.bx-nav-open .bx-side { transform: none; }
+  body.bx-nav-open .bx-scrim { display: block; position: fixed; z-index: 1028; inset: 0; background: rgba(10, 10, 10, .32); }
+  body.bx-nav-open { overflow: hidden; }
+}
+
+/* buttons that sit together at a form's end: the primary first, cancel as a text button */
+.bx-form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 24px; }
+.btn-link, .btn-link:hover, .btn-link:focus { background: transparent; border-color: transparent; color: var(--muted); }
+.btn-link:hover, .btn-link:focus { color: var(--text); text-decoration: underline; }
+.btn-small { padding: 3px 10px; font-size: 13px; line-height: 20px; }
+.bx-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* the leave form: one control height, the date and its half-day on one row */
+#frmLeaveForm .select2-container { width: 100% !important; max-width: 444px; }
+#frmLeaveForm .select2-container .select2-choice { height: 36px; line-height: 36px; }
+#frmLeaveForm #viz_startdate, #frmLeaveForm #viz_enddate { width: 220px; margin-right: 4px; }
+#frmLeaveForm #startdatetype, #frmLeaveForm #enddatetype { width: 120px; }
+#frmLeaveForm #duration { width: 120px; }
+#frmLeaveForm textarea { width: 100%; max-width: 444px; box-sizing: border-box; }
+#frmLeaveForm label { margin-top: 12px; }
+#lblCredit { font-weight: 400; color: var(--muted); }
+
+/* status: one encoding everywhere. accepted the data hue; requested pale amber with a brown edge;
+   rejected the pale red pair; planned a dashed neutral outline; a day off a flat grey */
+:root { --st-req-bg: #fff4d6; --st-req-edge: #92400e; --st-req-ink: #7a3a06; --st-rej-bg: #ffedea; --st-rej-ink: #831c1e;
+  --st-plan-edge: #8a93a1; --st-off: #eceef1; }
+.label-warning, .badge-warning { box-shadow: inset 0 0 0 1px rgba(146, 64, 14, .45); color: var(--st-req-edge) !important; }
+.label:not([class*="label-"]) { background: var(--surface) !important; box-shadow: inset 0 0 0 1px var(--st-plan-edge); border: 0; }
+.label-important { background: var(--st-rej-bg) !important; color: var(--st-rej-ink) !important; }
+.fc-event.bx-st-3 { background: var(--data) !important; border: 1px solid var(--data) !important; color: #fff !important; }
+.fc-event.bx-st-2 { background: var(--st-req-bg) !important; border: 1px solid var(--st-req-edge) !important; color: var(--st-req-ink) !important; }
+.fc-event.bx-st-1 { background: var(--surface) !important; border: 1px dashed var(--st-plan-edge) !important; color: #3a3f47 !important; }
+.fc-event.bx-st-4, .fc-event.bx-st-5, .fc-event.bx-st-6 { background: var(--st-rej-bg) !important; border: 1px solid #e7b9b6 !important; color: var(--st-rej-ink) !important; }
+.fc-event.bx-st-off { background: var(--st-off) !important; border: 1px solid var(--st-off) !important; color: #3a3f47 !important; }
+.fc-event.bx-st-off:hover, .fc-event.bx-st-1:hover, .fc-event.bx-st-2:hover, .fc-event.bx-st-4:hover { text-decoration: none; }
+td.allaccepted, .allaccepted { background: var(--data) !important; color: #fff !important; }
+td.allrequested, .allrequested { background: var(--st-req-bg) !important; box-shadow: inset 0 0 0 1px var(--st-req-edge); color: var(--st-req-ink) !important; }
+td.allrejected, .allrejected { background: var(--st-rej-bg) !important; box-shadow: inset 0 0 0 1px #e7b9b6; color: var(--st-rej-ink) !important; }
+td.allplanned, .allplanned { background: var(--surface) !important; outline: 1px dashed var(--st-plan-edge); outline-offset: -3px; color: #3a3f47 !important; }
+table td.dayoff:not([style]), .dayoff:not([style]) { background: var(--st-off); color: var(--muted); }
+.amplanned{background:linear-gradient(135deg,#d5d9df 50%,#ffffff 50%)!important;color:var(--text)}
+.pmplanned{background:linear-gradient(135deg,#ffffff 50%,#d5d9df 50%)!important;color:var(--text)}
+.plannedrequested{background:linear-gradient(135deg,#d5d9df 50%,#fde3a1 50%)!important;color:var(--text)}
+.plannedaccepted{background:linear-gradient(135deg,#d5d9df 50%,#1d5fbf 50%)!important;color:var(--text)}
+.plannedrejected{background:linear-gradient(135deg,#d5d9df 50%,#f4c4bf 50%)!important;color:var(--text)}
+.planneddayoff{background:linear-gradient(135deg,#d5d9df 50%,#e3e6ea 50%)!important;color:var(--text)}
+.amrequested{background:linear-gradient(135deg,#fde3a1 50%,#ffffff 50%)!important;color:var(--text)}
+.pmrequested{background:linear-gradient(135deg,#ffffff 50%,#fde3a1 50%)!important;color:var(--text)}
+.requestedplanned{background:linear-gradient(135deg,#fde3a1 50%,#d5d9df 50%)!important;color:var(--text)}
+.requestedaccepted{background:linear-gradient(135deg,#fde3a1 50%,#1d5fbf 50%)!important;color:var(--text)}
+.requestedrejected{background:linear-gradient(135deg,#fde3a1 50%,#f4c4bf 50%)!important;color:var(--text)}
+.requesteddayoff{background:linear-gradient(135deg,#fde3a1 50%,#e3e6ea 50%)!important;color:var(--text)}
+.amaccepted{background:linear-gradient(135deg,#1d5fbf 50%,#ffffff 50%)!important;color:var(--text)}
+.pmaccepted{background:linear-gradient(135deg,#ffffff 50%,#1d5fbf 50%)!important;color:var(--text)}
+.acceptedplanned{background:linear-gradient(135deg,#1d5fbf 50%,#d5d9df 50%)!important;color:var(--text)}
+.acceptedrequested{background:linear-gradient(135deg,#1d5fbf 50%,#fde3a1 50%)!important;color:var(--text)}
+.acceptedrejected{background:linear-gradient(135deg,#1d5fbf 50%,#f4c4bf 50%)!important;color:var(--text)}
+.accepteddayoff{background:linear-gradient(135deg,#1d5fbf 50%,#e3e6ea 50%)!important;color:var(--text)}
+.amrejected{background:linear-gradient(135deg,#f4c4bf 50%,#ffffff 50%)!important;color:var(--text)}
+.pmrejected{background:linear-gradient(135deg,#ffffff 50%,#f4c4bf 50%)!important;color:var(--text)}
+.rejectedplanned{background:linear-gradient(135deg,#f4c4bf 50%,#d5d9df 50%)!important;color:var(--text)}
+.rejectedrequested{background:linear-gradient(135deg,#f4c4bf 50%,#fde3a1 50%)!important;color:var(--text)}
+.rejectedaccepted{background:linear-gradient(135deg,#f4c4bf 50%,#1d5fbf 50%)!important;color:var(--text)}
+.rejecteddayoff{background:linear-gradient(135deg,#f4c4bf 50%,#e3e6ea 50%)!important;color:var(--text)}
+.amdayoff{background:linear-gradient(135deg,#e3e6ea 50%,#ffffff 50%)!important;color:var(--text)}
+.pmdayoff{background:linear-gradient(135deg,#ffffff 50%,#e3e6ea 50%)!important;color:var(--text)}
+.dayoffplanned{background:linear-gradient(135deg,#e3e6ea 50%,#d5d9df 50%)!important;color:var(--text)}
+.dayoffrequested{background:linear-gradient(135deg,#e3e6ea 50%,#fde3a1 50%)!important;color:var(--text)}
+.dayoffaccepted{background:linear-gradient(135deg,#e3e6ea 50%,#1d5fbf 50%)!important;color:var(--text)}
+.dayoffrejected{background:linear-gradient(135deg,#e3e6ea 50%,#f4c4bf 50%)!important;color:var(--text)}
+.bx-tl .bx-leave { background: var(--data); }
+.bx-tl .bx-leave.is-start { border-left: 0; }
+.bx-tl .bx-leave.is-pending { background: var(--st-req-bg); border: 1px solid var(--st-req-edge); border-left-width: 0; border-right-width: 0; height: 22px; box-sizing: border-box; }
+.bx-tl .bx-leave.is-pending.is-start { border-left: 1px solid var(--st-req-edge); }
+.bx-tl .bx-leave.is-pending.is-end { border-right: 1px solid var(--st-req-edge); }
+.bx-legend .is-accepted { background: var(--data); border: 0; }
+.bx-legend .is-pending { background: var(--st-req-bg); border: 1px solid var(--st-req-edge); }
+.bx-legend .is-off { background: var(--st-off); }
+/* the legend rows above calendars: chips side by side, not spread across the width */
+.bx-legend-row, .row-fluid > .span4 > .label { margin-right: 6px; }
+
+/* the contract's calendar of days off: quiet rules, grey weekends */
+#fullyear { border: 1px solid var(--border) !important; border-collapse: collapse; background: var(--surface); font-size: 12px; }
+#fullyear th, #fullyear td { border: 1px solid var(--rule) !important; padding: 4px 3px; color: var(--muted); }
+#fullyear th { font-weight: 500; text-align: center; background: var(--surface); }
+#fullyear tr > th:first-child, #fullyear .monthName { color: var(--text); font-weight: 500; }
+#fullyear .day6, #fullyear .day7 { background: #f6f7f9; }
+#fullyear .days:hover { background: var(--raised); border-color: var(--rule) !important; }
+#fullyear .dayoff, #fullyear .dayoff * { background: #c9cdd3; color: var(--text); }
+
+/* DataTables: quiet sort marks on the active column only; no length menu or pager when all fits on a page */
+table.dataTable thead .sorting, table.dataTable thead .sorting_asc, table.dataTable thead .sorting_desc,
+table.dataTable thead .sorting_asc_disabled, table.dataTable thead .sorting_desc_disabled { background-image: none !important; }
+table.dataTable thead th.sorting::before, table.dataTable thead th.sorting::after,
+table.dataTable thead th.sorting_asc::before, table.dataTable thead th.sorting_desc::before { display: none !important; content: none !important; }
+table.dataTable thead th.sorting_asc::after, table.dataTable thead th.sorting_desc::after {
+  display: inline !important; position: static !important; opacity: 1 !important; content: "\2191" !important; margin-left: 4px; color: var(--muted); font-size: 12px; }
+table.dataTable thead th.sorting_desc::after { content: "\2193" !important; }
+table.dataTable thead th { padding-right: 16px !important; }
+.bx-few-rows .dataTables_length, .bx-one-page .dataTables_paginate { display: none; }
+table.dataTable td.num, table.dataTable th.num, table.table td.num, table.table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.dt-buttons .dt-button, a.dt-button, button.dt-button, div.dt-button { background: var(--surface) !important; background-image: none !important;
+  color: var(--text); border: 1px solid var(--control) !important; border-radius: var(--radius-control) !important; box-shadow: none !important;
+  padding: 7px 14px !important; font-size: 14px !important; line-height: 20px; font-weight: 500; margin-right: 6px; text-shadow: none; }
+.dt-buttons .dt-button:hover, a.dt-button:hover, button.dt-button:hover { background: var(--raised) !important; border-color: #b9bec6 !important; }
+
+/* the requests list: approve and reject as labelled buttons in their own column */
+th.bx-col-actions, td.bx-col-actions { text-align: right; white-space: nowrap; width: 1%; }
+.bx-btn-accept { background: var(--accent); color: #fff; border-color: var(--accent); }
+.bx-btn-accept:hover, .bx-btn-accept:focus { background: #333; color: #fff; border-color: #333; }
+.bx-btn-reject { margin-left: 4px; }
+
+/* lists on a phone: each row becomes a two-line row; nothing is dropped */
+@media (max-width: 640px) {
+  table.bx-cards, table.bx-cards tbody { display: block; width: 100% !important; border: 0; background: transparent; }
+  table.bx-cards thead { display: none; }
+  table.bx-cards tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 12px 14px; margin-bottom: 8px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
+  table.bx-cards tbody td { display: block; padding: 0 !important; border: 0 !important; line-height: 20px; }
+  table.bx-cards tbody td.dataTables_empty { flex: 1 1 100%; }
+  table.bx-cards td:empty { display: none; }
+  table.bx-cards .pull-right { float: none; display: inline; }
+  table.bx-cards tbody tr::before, table.bx-cards tbody tr::after { content: ""; flex-basis: 100%; height: 0; }
+  table.bx-cards tbody tr::before { order: 3; } table.bx-cards tbody tr::after { order: 10; }
+  .bx-cards td:nth-child(n) { color: var(--muted); font-size: 13px; }
+  /* requests: the name and status, then dates, duration, type and the record's links, then the two buttons */
+  .bx-cards-requests td:nth-child(2) { order: 1; flex: 1 1 0; min-width: 0; color: var(--text); font-size: 14px; font-weight: 600; }
+  .bx-cards-requests td:nth-child(7) { order: 2; }
+  .bx-cards-requests td:nth-child(3) { order: 4; } .bx-cards-requests td:nth-child(4) { order: 5; }
+  .bx-cards-requests td:nth-child(4)::before { content: "\2013  "; }
+  .bx-cards-requests td:nth-child(5) { order: 6; } .bx-cards-requests td:nth-child(6) { order: 7; }
+  .bx-cards-requests td:nth-child(n+8) { order: 8; } .bx-cards-requests td:nth-child(1) { order: 9; }
+  .bx-cards-requests td.bx-col-actions { order: 11; flex: 1 1 100%; display: flex; gap: 8px; margin-top: 8px; width: auto; }
+  .bx-cards-requests td.bx-col-actions .btn { flex: 1; display: flex; align-items: center; justify-content: center; height: 44px; font-size: 14px; margin: 0; }
+  /* my leaves: the dates, then status, duration, type and reason, then the row's actions */
+  .bx-cards-leaves td:nth-child(2) { order: 1; color: var(--text); font-size: 14px; font-weight: 600; }
+  .bx-cards-leaves td:nth-child(3) { order: 2; flex: 1 1 0; min-width: 0; color: var(--text); font-size: 14px; font-weight: 600; }
+  .bx-cards-leaves td:nth-child(3)::before { content: "\2013  "; }
+  .bx-cards-leaves td:nth-child(7) { order: 4; } .bx-cards-leaves td:nth-child(5) { order: 5; } .bx-cards-leaves td:nth-child(6) { order: 6; }
+  .bx-cards-leaves td:nth-child(4) { order: 7; } .bx-cards-leaves td:nth-child(n+8) { order: 8; }
+  .bx-cards-leaves td:nth-child(1) { order: 11; flex: 1 1 100%; margin-top: 4px; }
+  .bx-cards td:nth-child(1) .pull-right a { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 40px; }
+  .bx-cards td:nth-child(1) .pull-right { margin-left: -12px; }
+  .dataTables_wrapper .dataTables_filter, .dataTables_wrapper .dataTables_length { float: none; text-align: left; }
+  .dataTables_wrapper .dataTables_filter input { width: calc(100% - 48px); max-width: 320px; }
+  .dataTables_wrapper .dataTables_info, .dataTables_wrapper .dataTables_paginate { float: none; text-align: left; }
+}
+
+/* the sign-in card: centred, no error colour before anything is typed */
+.vertical-center { justify-content: center; margin-left: 0; margin-right: 0; }
+.vertical-center > .span3 { display: none; }
+.vertical-center > .form-box { float: none; margin: 0 auto; width: min(680px, calc(100vw - 32px)); box-sizing: border-box; }
+input:focus:invalid:focus, textarea:focus:invalid:focus, select:focus:invalid:focus,
+input:invalid, textarea:invalid, select:invalid { border-color: var(--control); box-shadow: none; color: var(--text); }
+input:focus:invalid:focus, textarea:focus:invalid:focus, select:focus:invalid:focus { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
+.bx-login-actions { margin-top: 20px; }
+.bx-login-actions + .bx-login-actions { margin-top: 12px; }
+.bx-login-actions .btn { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; max-width: 260px; height: 40px; }
+#loginFrom .select2-container .select2-choice, #loginFrom select { height: 36px; line-height: 34px; }
+@media (max-width: 767px) { .vertical-center .form-box .span6 + .span6 { display: none; } }
+
+/* the canvas never scrolls sideways; wide things scroll inside their own frame */
+.form-horizontal .controls > input, .form-horizontal .controls > select, .form-horizontal .controls > .input-append { max-width: 100%; }
+.row-fluid .span6 .input-xxlarge, .row-fluid .span6 .input-xlarge { max-width: 100%; box-sizing: border-box; }
+/* a wide table scrolls inside its own frame; the page never does */
+.bx-scroll-x { overflow-x: auto; max-width: 100%; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.bx-scroll-x > table.bx-tabular { border: 0; border-radius: 0; margin: 0; }
+/* the contract calendar's day-off marks (black upstream images) read as a grey tint */
+img[src$="assets/images/day.png"], img[src$="assets/images/morning.png"], img[src$="assets/images/afternoon.png"] { opacity: .4; }
+/* bootstrap's fixed .span12 is wider than the canvas next to the sidebar */
+#wrap > .container-fluid .row > .span12 { width: auto; float: none; }
+/* select2 v4: one control height with the inputs */
+.select2-container--default .select2-selection--single { height: 36px; border: 1px solid var(--control); border-radius: var(--radius-control); }
+.select2-container--default .select2-selection--single .select2-selection__rendered { line-height: 34px; padding-left: 10px; color: var(--text); }
+.select2-container--default .select2-selection--single .select2-selection__arrow { height: 34px; }
+.select2-container--default.select2-container--focus .select2-selection--single,
+.select2-container--default.select2-container--open .select2-selection--single { border-color: var(--text); }
+.bx-few-rows .buttons-page-length { display: none !important; }
+.bx-confirm-name { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+.modal-footer .btn-danger { background: var(--negative); color: #fff; border-color: var(--negative); }
+.modal-footer .btn-danger:hover, .modal-footer .btn-danger:focus { background: #a51e23; color: #fff; border-color: #a51e23; }
+.bx-row-icons { display: inline-flex; align-items: center; gap: 10px; }
+/* calendar legends (one pill per span2): side by side, the ICS link at the far end */
+.row-fluid:has(> .span2 > .label:only-child) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.row-fluid:has(> .span2 > .label:only-child)::before, .row-fluid:has(> .span2 > .label:only-child)::after { display: none; }
+.row-fluid:has(> .span2 > .label:only-child) > [class*="span"] { float: none; width: auto; margin: 0; min-height: 0; }
+.row-fluid:has(> .span2 > .label:only-child) > .span4, .row-fluid:has(> .span2 > .label:only-child) > .span6 { margin-left: auto; }
+.bx-scroll-x > table.bx-presence { border: 0; border-radius: 0; margin: 0; }

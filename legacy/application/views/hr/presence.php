@@ -99,7 +99,7 @@
 
         <div class="row-fluid">
             <div class="span12">
-                <table class="table table-bordered">
+                <div class="bx-scroll-x"><table class="table table-bordered bx-presence">
                     <thead>
                         <tr>
                             <?php
@@ -300,7 +300,7 @@
                             } ?>
                         </tr>
                     </tbody>
-                </table>
+                </table></div>
             </div>
         </div>
 
@@ -333,7 +333,7 @@
                         <td data-order="<?php echo $tmpEndDate; ?>">
                             <?php echo $enddate . ' (' . lang($leave['enddatetype']) . ')'; ?>
                         </td>
-                        <td><?php echo $leave['duration']; ?></td>
+                        <td class="num" data-order="<?php echo (float) $leave['duration']; ?>"><?php echo bx_days($leave['duration']); ?></td>
                         <td><?php echo $leave['type']; ?></td>
                     </tr>
                 <?php endforeach ?>

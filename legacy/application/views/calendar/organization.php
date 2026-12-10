@@ -39,7 +39,7 @@
             <button id="cmdPrevious" class="btn btn-primary"
                 title="<?php echo lang('calendar_tabular_button_previous'); ?>"><i
                     class="mdi mdi-chevron-left"></i></button>
-            <input type="text" id="txtMonthYear" style="cursor:pointer;" value="<?php echo $monthName . ' ' . $year; ?>"
+            <input type="text" id="txtMonthYear" style="cursor:pointer;" value="<?php echo html_escape($language_code === 'ko' ? $year . '년 ' . $monthName : $monthName . ' ' . $year); ?>"
                 class="input-medium" readonly />
             <button id="cmdNext" class="btn btn-primary" title="<?php echo lang('calendar_tabular_button_next'); ?>"><i
                     class="mdi mdi-chevron-right"></i></button>
@@ -306,7 +306,7 @@
         //Create a calendar and fill it with AJAX events
         $('#calendar').fullCalendar({
             timeFormat: ' ', /*Trick to remove the start time of the event*/
-            aspectRatio: 2.7, /* bricksum: half the default height; still follows the width */
+            aspectRatio: window.innerWidth < 640 ? 0.75 : 2.7, /* bricksum: half the default height; tall enough on a phone */
             header: {
                 left: "",
                 center: "title",
@@ -375,7 +375,7 @@
             currentDate = currentDate.add(1, 'M');
             month = currentDate.month();
             year = currentDate.year();
-            var fullDate = currentDate.format("MMMM") + ' ' + year;
+            var fullDate = currentDate.format('<?php echo $language_code === 'ko' ? 'YYYY년 MMMM' : 'MMMM YYYY'; ?>');
             $("#txtMonthYear").val(fullDate);
             $('#calendar').fullCalendar('next');
         });
@@ -384,7 +384,7 @@
             currentDate = currentDate.add(-1, 'M');
             month = currentDate.month();
             year = currentDate.year();
-            var fullDate = currentDate.format("MMMM") + ' ' + year;
+            var fullDate = currentDate.format('<?php echo $language_code === 'ko' ? 'YYYY년 MMMM' : 'MMMM YYYY'; ?>');
             $("#txtMonthYear").val(fullDate);
             $('#calendar').fullCalendar('prev');
         });
@@ -403,7 +403,7 @@
             //Doesn't work : year = new Date(e.date).getYear();
             year = parseInt(String(e.date).split(" ")[3]);
             currentDate = moment().year(year).month(month).date(1);
-            var fullDate = currentDate.format("MMMM") + ' ' + year;
+            var fullDate = currentDate.format('<?php echo $language_code === 'ko' ? 'YYYY년 MMMM' : 'MMMM YYYY'; ?>');
             $("#txtMonthYear").val(fullDate);
             $('#calendar').fullCalendar('gotoDate', currentDate);
         });

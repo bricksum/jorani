@@ -12,6 +12,7 @@
 
 <?php
 if (count($tabular) > 0) { ?>
+    <div class="bx-scroll-x">
     <table class="table table-bordered bx-tabular">
         <thead>
             <tr>
@@ -75,7 +76,7 @@ if (count($tabular) > 0) { ?>
                 //echo var_dump($employee);
                 ?>
                 <tr>
-                    <td><?php echo $employee->name; ?></td>
+                    <td><?php echo html_escape($employee->name); ?></td>
                     <?php foreach ($employee->days as $day) {
                         $dayIterator++;
                         $overlapping = FALSE;
@@ -363,6 +364,7 @@ if (count($tabular) > 0) { ?>
             } ?>
         </tbody>
     </table>
+    </div>
 <?php } else { ?>
     <div class="container">
         <div class="row">

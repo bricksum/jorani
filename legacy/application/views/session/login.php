@@ -73,25 +73,26 @@
                     value="<?php echo (ENVIRONMENT == 'demo') ? 'bbalet' : set_value('login'); ?>" required />
                 <label for="password"><?php echo lang('session_login_field_password'); ?></label>
                 <input type="password" class="input-medium" name="password" id="password" autocomplete="on"
-                    value="<?php echo (ENVIRONMENT == 'demo') ? 'bbalet' : ''; ?>" /><br />
-                <br />
-                <button type="submit" class="btn btn-primary"><i
-                        class="mdi mdi-login"></i>&nbsp;<?php echo lang('session_login_button_login'); ?></button>
+                    value="<?php echo (ENVIRONMENT == 'demo') ? 'bbalet' : ''; ?>" />
+                <div class="bx-login-actions">
+                <button type="submit" class="btn btn-primary"><?php echo lang('session_login_button_login'); ?></button>
+                </div>
                 </form>
                 <?php // bricksum: Google sign-in button. Upstream kept the backend (session/oauth2) but dropped the
                       // button when Google retired the gapi.auth2 library; this one uses Google Identity Services.
                 if (filter_var($this->config->item('oauth2_enabled'), FILTER_VALIDATE_BOOLEAN)
                     && strtolower($this->config->item('oauth2_provider')) == 'google') { ?>
-                    <br />
+                    <div class="bx-login-actions">
                     <button type="button" id="cmdGoogleSignIn" class="btn"><i
                             class="mdi mdi-google"></i>&nbsp;Google</button>
+                    </div>
                 <?php } ?>
                 <?php // bricksum: OpenID Connect sign-in (session/oidc redirects to the issuer).
                 if (filter_var($this->config->item('oauth2_enabled'), FILTER_VALIDATE_BOOLEAN)
                     && strtolower($this->config->item('oauth2_provider')) == 'oidc') { ?>
-                    <br />
-                    <a href="<?php echo base_url(); ?>session/oidc" id="cmdOidcSignIn" class="btn"><i
-                            class="mdi mdi-key-variant"></i>&nbsp;<?php echo html_escape($this->config->item('oauth2_button_label')); ?></a>
+                    <div class="bx-login-actions">
+                    <a href="<?php echo base_url(); ?>session/oidc" id="cmdOidcSignIn" class="btn"><?php echo html_escape($this->config->item('oauth2_button_label')); ?></a>
+                    </div>
                 <?php } ?>
             </div>
             <div class="span6" style="height:100%;">
