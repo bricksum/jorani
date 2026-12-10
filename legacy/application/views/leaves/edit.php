@@ -28,7 +28,7 @@ if (isset($_GET['source'])) {
                 <label for="type">
                     <?php echo lang('leaves_edit_field_type'); ?>
                     &nbsp;<span class="muted"
-                        id="lblCredit"><?php if (!is_null($credit)) { ?>(<?php echo $credit; ?>)<?php } ?></span>
+                        id="lblCredit"><?php if (!is_null($credit)) { echo '· ' . sprintf(lang('leaves_create_credit_left'), $credit); } ?></span>
                 </label>
                 <select class="input-xxlarge" name="type" id="type">
                     <?php foreach ($types as $typeId => $TypeName): ?>
@@ -159,12 +159,8 @@ if (isset($_GET['source'])) {
                         </option>
                     </select>
                     <br />
-                    <button name="status" value="1" type="submit" class="btn btn-primary"><i
-                            class="mdi mdi-calendar-question" aria-hidden="true"></i>&nbsp;
-                        <?php echo lang('Planned'); ?></button>
-                    &nbsp;&nbsp;
-                    <button name="status" value="2" type="submit" class="btn btn-primary "><i
-                            class="mdi mdi-check"></i>&nbsp; <?php echo lang('Requested'); ?></button>
+                    <button name="status" value="2" type="submit" class="btn btn-primary"><?php echo lang('leaves_create_button_submit'); ?></button>
+                    <button name="status" value="1" type="submit" class="btn"><?php echo lang('leaves_create_button_draft'); ?></button>
                     <br />
                 <?php } ?>
                 <br />
@@ -279,6 +275,7 @@ if ($language_code != 'en') { ?>
     var languageCode = '<?php echo $language_code; ?>';
     var dateJsFormat = '<?php echo lang('global_date_js_format'); ?>';
     var dateMomentJsFormat = '<?php echo lang('global_date_momentjs_format'); ?>';
+    var creditLeftFormat = '· <?php echo lang('leaves_create_credit_left'); ?>';
 
     var noContractMsg = "<?php echo lang('leaves_validate_flash_msg_no_contract'); ?>";
     var noTwoPeriodsMsg = "<?php echo lang('leaves_validate_flash_msg_overlap_period'); ?>";

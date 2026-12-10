@@ -89,7 +89,8 @@ function getLeaveInfos(preventDefault) {
                         $("#lblCreditAlert").hide();
                     }
                     if (leaveInfo.credit != null) {
-                        $("#lblCredit").text('(' + leaveInfo.credit + ')');
+                        $("#lblCredit").text(typeof creditLeftFormat !== 'undefined'
+                            ? creditLeftFormat.replace('%s', leaveInfo.credit) : '(' + leaveInfo.credit + ')');
                     }
                 }
                 //Check if the current request overlaps with another one

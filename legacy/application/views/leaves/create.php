@@ -22,7 +22,7 @@
         <label for="type">
             <?php echo lang('leaves_create_field_type'); ?>
             &nbsp;<span class="muted"
-                id="lblCredit"><?php if (!is_null($credit)) { ?>(<?php echo $credit; ?>)<?php } ?></span>
+                id="lblCredit"><?php if (!is_null($credit)) { echo '· ' . sprintf(lang('leaves_create_credit_left'), $credit); } ?></span>
         </label>
         <select class="input-xxlarge" name="type" id="type">
             <?php foreach ($types as $typeId => $TypeName): ?>
@@ -35,18 +35,18 @@
 
         <label for="viz_startdate"><?php echo lang('leaves_create_field_start'); ?></label>
         <input type="text" name="viz_startdate" id="viz_startdate" value="<?php echo set_value('startdate'); ?>"
-            autocomplete="off" />
+            autocomplete="off" placeholder="YYYY-MM-DD" />
         <input type="hidden" name="startdate" id="startdate" />
-        <select name="startdatetype" id="startdatetype">
+        <select name="startdatetype" id="startdatetype" aria-label="<?php echo lang('leaves_create_field_start'); ?>">
             <option value="Morning" selected><?php echo lang('Morning'); ?></option>
             <option value="Afternoon"><?php echo lang('Afternoon'); ?></option>
         </select><br />
 
         <label for="viz_enddate"><?php echo lang('leaves_create_field_end'); ?></label>
         <input type="text" name="viz_enddate" id="viz_enddate" value="<?php echo set_value('enddate'); ?>"
-            autocomplete="off" />
+            autocomplete="off" placeholder="YYYY-MM-DD" />
         <input type="hidden" name="enddate" id="enddate" />
-        <select name="enddatetype" id="enddatetype">
+        <select name="enddatetype" id="enddatetype" aria-label="<?php echo lang('leaves_create_field_end'); ?>">
             <option value="Morning"><?php echo lang('Morning'); ?></option>
             <option value="Afternoon" selected><?php echo lang('Afternoon'); ?></option>
         </select><br />
@@ -80,15 +80,12 @@
         <label for="cause"><?php echo lang('leaves_create_field_cause'); ?></label>
         <textarea name="cause"><?php echo set_value('cause'); ?></textarea>
 
-        <br /><br />
-        <button name="status" value="1" type="submit" class="btn btn-primary"><i class="mdi mdi-calendar-question"
-                aria-hidden="true"></i>&nbsp; <?php echo lang('Planned'); ?></button>
-        &nbsp;&nbsp;
-        <button name="status" value="2" type="submit" class="btn btn-primary "><i class="mdi mdi-check"></i>&nbsp;
-            <?php echo lang('Requested'); ?></button>
-        <br /><br />
-        <a href="<?php echo base_url(); ?>leaves" class="btn btn-danger"><i class="mdi mdi-close"></i>&nbsp;
-            <?php echo lang('leaves_create_button_cancel'); ?></a>
+        <?php // bricksum: one primary. The status values the controller reads are unchanged: 2 requested, 1 planned ?>
+        <div class="bx-form-actions">
+            <button name="status" value="2" type="submit" class="btn btn-primary"><?php echo lang('leaves_create_button_submit'); ?></button>
+            <button name="status" value="1" type="submit" class="btn"><?php echo lang('leaves_create_button_draft'); ?></button>
+            <a href="<?php echo base_url(); ?>leaves" class="btn btn-link"><?php echo lang('leaves_create_button_cancel'); ?></a>
+        </div>
         </form>
 
     </div>
@@ -124,6 +121,7 @@ if ($language_code != 'en') { ?>
     var languageCode = '<?php echo $language_code; ?>';
     var dateJsFormat = '<?php echo lang('global_date_js_format'); ?>';
     var dateMomentJsFormat = '<?php echo lang('global_date_momentjs_format'); ?>';
+    var creditLeftFormat = '· <?php echo lang('leaves_create_credit_left'); ?>';
 
     var noContractMsg = "<?php echo lang('leaves_validate_flash_msg_no_contract'); ?>";
     var noTwoPeriodsMsg = "<?php echo lang('leaves_validate_flash_msg_overlap_period'); ?>";

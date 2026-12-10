@@ -47,7 +47,7 @@
     </div>
 </div>
 
-<table cellpadding="0" cellspacing="0" border="0" class="display" id="leaves" width="100%">
+<table cellpadding="0" cellspacing="0" border="0" class="display bx-cards bx-cards-requests" id="leaves" width="100%">
     <thead>
         <tr>
             <th><?php echo lang('requests_index_thead_id'); ?></th>
@@ -61,6 +61,7 @@
                 <th><?php echo lang('requests_index_thead_requested_date'); ?></th>
                 <th><?php echo lang('requests_index_thead_last_change'); ?></th>
             <?php } ?>
+            <th class="bx-col-actions"><span class="bx-sr"><?php echo $language_code === 'ko' ? '처리' : 'Action'; ?></span></th>
         </tr>
     </thead>
     <tbody>
@@ -96,23 +97,6 @@
                         title="<?php echo lang('requests_index_thead_tip_view'); ?>"><?php echo $request['leave_id']; ?></a>
                     &nbsp;
                     <div class="pull-right">
-                        <?php if ($request['status'] == LMS_CANCELLATION) { ?>
-                            <a href="#" class="lnkCancellationAccept" data-id="<?php echo $request['leave_id']; ?>"
-                                title="<?php echo lang('requests_index_thead_tip_accept'); ?>"><i
-                                    class="mdi mdi-check nolink"></i></a>
-                            &nbsp;
-                            <a href="#" class="lnkCancellationReject" data-id="<?php echo $request['leave_id']; ?>"
-                                title="<?php echo lang('requests_index_thead_tip_reject'); ?>"><i
-                                    class="mdi mdi-close nolink"></i></a>
-                        <?php } else { ?>
-                            <a href="#" class="lnkAccept" data-id="<?php echo $request['leave_id']; ?>"
-                                title="<?php echo lang('requests_index_thead_tip_accept'); ?>"><i
-                                    class="mdi mdi-check nolink"></i></a>
-                            &nbsp;
-                            <a href="#" class="lnkReject" data-id="<?php echo $request['leave_id']; ?>"
-                                title="<?php echo lang('requests_index_thead_tip_reject'); ?>"><i
-                                    class="mdi mdi-close nolink"></i></a>
-                        <?php } ?>
                         <?php if ($this->config->item('enable_history') === TRUE) { ?>
                             &nbsp;
                             <a href="<?php echo base_url(); ?>leaves/leaves/<?php echo $request['leave_id']; ?>"
@@ -125,14 +109,14 @@
                         <?php } ?>
                     </div>
                 </td>
-                <td><?php echo $request['firstname'] . ' ' . $request['lastname']; ?></td>
+                <td><?php echo html_escape(bx_fullname($request['firstname'], $request['lastname'])); ?></td>
                 <td data-order="<?php echo $tmpStartDate; ?>">
                     <?php echo $startdate . ' (' . lang($request['startdatetype']) . ')'; ?>
                 </td>
                 <td data-order="<?php echo $tmpEndDate; ?>">
                     <?php echo $enddate . ' (' . lang($request['enddatetype']) . ')'; ?>
                 </td>
-                <td><?php echo $request['duration']; ?></td>
+                <td class="num" data-order="<?php echo (float) $request['duration']; ?>"><?php echo bx_days($request['duration']); ?></td>
                 <td><?php echo $request['type_name']; ?></td>
                 <?php
                 switch ($request['status']) {
@@ -155,6 +139,16 @@
                     echo "<td data-order='" . $tmpLastChangeDate . "'>" . $lastchangedate . "</td>";
                 }
                 ?>
+                <?php // bricksum: labelled actions in their own trailing column, only on what can still be decided ?>
+                <td class="bx-col-actions">
+                    <?php if ($request['status'] == LMS_REQUESTED) { ?>
+                        <a href="#" class="btn btn-small bx-btn-accept lnkAccept" data-id="<?php echo $request['leave_id']; ?>"><?php echo lang('requests_index_thead_tip_accept'); ?></a>
+                        <a href="#" class="btn btn-small bx-btn-reject lnkReject" data-id="<?php echo $request['leave_id']; ?>"><?php echo lang('requests_index_thead_tip_reject'); ?></a>
+                    <?php } elseif ($request['status'] == LMS_CANCELLATION) { ?>
+                        <a href="#" class="btn btn-small bx-btn-accept lnkCancellationAccept" data-id="<?php echo $request['leave_id']; ?>" title="<?php echo lang('Cancellation'); ?>"><?php echo lang('requests_index_thead_tip_accept'); ?></a>
+                        <a href="#" class="btn btn-small bx-btn-reject lnkCancellationReject" data-id="<?php echo $request['leave_id']; ?>" title="<?php echo lang('Cancellation'); ?>"><?php echo lang('requests_index_thead_tip_reject'); ?></a>
+                    <?php } ?>
+                </td>
             </tr>
         <?php endforeach ?>
     </tbody>
@@ -257,6 +251,7 @@
         //Transform the HTML table in a fancy datatable
         leaveTable = $('#leaves').DataTable({
             order: [[2, "desc"]],
+            columnDefs: [{ targets: -1, orderable: false, searchable: false }],
             language: {
                 decimal: "<?php echo lang('datatable_sInfoThousands'); ?>",
                 processing: "<?php echo lang('datatable_sProcessing'); ?>",

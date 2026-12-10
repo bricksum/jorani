@@ -41,7 +41,7 @@
     </div>
 </div>
 
-<table cellpadding="0" cellspacing="0" border="0" class="display" id="leaves" width="100%">
+<table cellpadding="0" cellspacing="0" border="0" class="display bx-cards bx-cards-leaves" id="leaves" width="100%">
     <thead>
         <tr>
             <th><?php echo lang('leaves_index_thead_id'); ?></th>
@@ -175,8 +175,8 @@
                 <td data-order="<?php echo $tmpEndDate; ?>">
                     <?php echo $enddate . ' (' . lang($leave['enddatetype']) . ')'; ?>
                 </td>
-                <td><?php echo $leave['cause']; ?></td>
-                <td><?php echo $leave['duration']; ?></td>
+                <td><?php echo html_escape($leave['cause']); ?></td>
+                <td class="num" data-order="<?php echo (float) $leave['duration']; ?>"><?php echo bx_days($leave['duration']); ?></td>
                 <td><?php echo $leave['type_name']; ?></td>
                 <?php
                 switch ($leave['status']) {
