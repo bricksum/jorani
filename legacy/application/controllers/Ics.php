@@ -49,12 +49,18 @@ class Ics extends CI_Controller
         parent::__construct();
 
         $this->load->model('users_model');
-        $methodName = $this->router->fetch_method();
-        if (!in_array($methodName, array("ical"))) {
-            if (!$this->checkIfAccessIsGranted()) {
-                $this->output->set_header("HTTP/1.0 403 Forbidden")->_display();
-                die();
-            }
+        // bricksum: every feed names its owner (first segment); ical names a leave, owned by its employee.
+        // The token must be the owner's; ical also opens with a session allowed to see that employee.
+        $ownerId = (int) $this->uri->rsegment(3);
+        $granted = FALSE;
+        if ($this->router->fetch_method() === 'ical') {
+            $this->load->model('leaves_model');
+            $ownerId = (int) ($this->leaves_model->getLeaves($ownerId)['employee'] ?? 0);
+            $granted = $ownerId > 0 && $this->session->userdata('logged_in') && $this->auth->isAllowed('employee_data', $ownerId);
+        }
+        if (!$granted && !$this->checkIfAccessIsGranted($ownerId)) {
+            $this->output->set_header("HTTP/1.0 403 Forbidden")->_display();
+            die();
         }
         $this->load->library('polyglot');
     }
@@ -63,9 +69,10 @@ class Ics extends CI_Controller
      * If legacy feeds are disabled, we must check if the feed is queried
      * for/by an existing user in the database. It is a pseudo authentication
      * That prevents illegal access from outside
+     * @param int $ownerId user whose token must be given
      * @return bool TRUE if the user is authenticated, FALSE otherwise
      */
-    private function checkIfAccessIsGranted(): bool
+    private function checkIfAccessIsGranted(int $ownerId): bool
     {
         $icsEnabled = filter_var($this->config->item('ics_enabled'), FILTER_VALIDATE_BOOLEAN, ['' => FILTER_NULL_ON_FAILURE]);
         $legacyFeeds = filter_var($this->config->item('legacy_feeds'), FILTER_VALIDATE_BOOLEAN, ['' => FILTER_NULL_ON_FAILURE]);
@@ -74,11 +81,9 @@ class Ics extends CI_Controller
         }
         $this->load->model('users_model');
         if ($legacyFeeds === FALSE) {
-            if ($this->input->get('token')) {
-                if (!$this->users_model->checkUserByHash($this->input->get('token', TRUE))) {
-                    return FALSE;
-                }
-            } else {
+            $owner = $this->users_model->getUsers($ownerId);
+            $token = (string) $this->input->get('token');
+            if ($token === '' || empty($owner['random_hash']) || !hash_equals((string) $owner['random_hash'], $token)) {
                 return FALSE;
             }
         }

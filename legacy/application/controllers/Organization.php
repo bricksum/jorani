@@ -267,7 +267,7 @@ class Organization extends CI_Controller
             $this->output->set_header("HTTP/1.1 403 Forbidden");
         } else {
             $entity = $this->input->get('entity', TRUE);
-            if (!is_numeric($entity)) { // bricksum: missing or non-numeric values
+            if (!is_numeric($entity) || (int) $entity === 0) { // bricksum: missing values; 0 is the root, deleting it empties the tree
                 $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
                 return;
             }
@@ -357,6 +357,16 @@ class Organization extends CI_Controller
     }
 
     /**
+     * bricksum: a personal list may be read or changed by its owner only
+     * @param mixed $listId identifier of the list
+     */
+    private function ownsList($listId): bool
+    {
+        $this->load->model('lists_model');
+        return in_array((int) $listId, array_map('intval', array_column($this->lists_model->getLists((int) $this->user_id), 'id')), TRUE);
+    }
+
+    /**
      * Modal form allowing to create and manage custom lists of employees
      */
     public function listsIndex(): void
@@ -407,6 +417,10 @@ class Organization extends CI_Controller
                 $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
                 return;
             }
+            if (!$this->ownsList($this->input->post('id'))) {
+                $this->output->set_header("HTTP/1.1 403 Forbidden");
+                return;
+            }
             $this->load->model('lists_model');
             $this->lists_model->updateLists($this->input->post('id'), $this->input->post('name'));
             echo json_encode("");
@@ -429,6 +443,10 @@ class Organization extends CI_Controller
                 $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
                 return;
             }
+            if (!$this->ownsList($this->input->post('id'))) {
+                $this->output->set_header("HTTP/1.1 403 Forbidden");
+                return;
+            }
             $this->load->model('lists_model');
             $id = (int) $this->lists_model->deleteList($this->input->post('id'));
             echo json_encode("");
@@ -448,6 +466,10 @@ class Organization extends CI_Controller
         } else {
             if (!is_numeric($this->input->get('list'))) { // bricksum: missing or non-numeric values
                 $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
+                return;
+            }
+            if (!$this->ownsList($this->input->get('list'))) {
+                $this->output->set_header("HTTP/1.1 403 Forbidden");
                 return;
             }
             $this->load->model('lists_model');
@@ -488,6 +510,10 @@ class Organization extends CI_Controller
                 $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
                 return;
             }
+            if (!$this->ownsList($listId)) {
+                $this->output->set_header("HTTP/1.1 403 Forbidden");
+                return;
+            }
             $this->lists_model->addEmployees($listId, $employees);
             echo json_encode("");
         }
@@ -508,6 +534,10 @@ class Organization extends CI_Controller
             $employees = json_decode($this->input->post('employees') ?? '');
             if (!is_numeric($listId) || !is_array($employees)) { // bricksum: bad JSON
                 $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
+                return;
+            }
+            if (!$this->ownsList($listId)) {
+                $this->output->set_header("HTTP/1.1 403 Forbidden");
                 return;
             }
             $this->lists_model->removeEmployees($listId, $employees);
@@ -532,6 +562,10 @@ class Organization extends CI_Controller
                 $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
                 return;
             }
+            if (!$this->ownsList($listId)) {
+                $this->output->set_header("HTTP/1.1 403 Forbidden");
+                return;
+            }
             $this->lists_model->reorderListEmployees($listId, $mooves);
             echo json_encode("");
         }
@@ -551,6 +585,10 @@ class Organization extends CI_Controller
             $listId = $this->input->post('id');
             if (!is_numeric($listId)) { // bricksum: missing or non-numeric values
                 $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
+                return;
+            }
+            if (!$this->ownsList($listId)) {
+                $this->output->set_header("HTTP/1.1 403 Forbidden");
                 return;
             }
             $this->lists_model->getName($listId);

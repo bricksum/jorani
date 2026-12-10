@@ -8,7 +8,7 @@
 Content passed by the form:
 <?php 
 //We can get access to all the framework, so you can do anything with the instance of the current controller
-echo $this->input->get('txtContent');
+echo html_escape($this->input->get('txtContent'));
 ?>
 <br />
 

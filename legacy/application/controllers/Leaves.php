@@ -181,7 +181,7 @@ class Leaves extends CI_Controller
         $data['source'] = $source;
         //overwrite source (for taking into account the tabular calendar)
         if ($this->input->get('source') != NULL) {
-            $data['source'] = urldecode($this->input->get('source'));
+            $data['source'] = localPath(urldecode($this->input->get('source')), $source);
         }
 
         $data['title'] = lang('leaves_view_html_title');
@@ -224,9 +224,11 @@ class Leaves extends CI_Controller
     {
         $this->auth->checkIfOperationIsAllowed('view_leaves');
         $data = getUserContext($this);
-        if (empty($this->leaves_model->getLeaveWithComments($id))) {
+        $leave = $this->leaves_model->getLeaves($id);
+        if (empty($leave['employee'])) { // bricksum: getLeaves(0) is the list of all leaves
             redirect('notfound');
         }
+        $this->auth->checkIfOperationIsAllowed('employee_data', $leave['employee']);
         $oldComment = $this->leaves_model->getCommentsLeave($id);
         $newComment = new stdClass;
         $newComment->type = "comment";
@@ -242,13 +244,9 @@ class Leaves extends CI_Controller
         $json = json_encode($oldComment);
         $this->leaves_model->addComments($id, $json);
         if (isset($_GET['source'])) {
-            $source = trim((string) $_GET['source']);
+            $source = localPath($_GET['source'], 'leaves/leaves');
         }
-        // Reject absolute URLs and keep the default internal route.
-        if (preg_match('#^https?://#i', $source)) {
-            $source = "leaves/leaves";
-        }
-        redirect("/$source/$id");
+        redirect("$source/$id");
     }
 
     /**
@@ -329,7 +327,7 @@ class Leaves extends CI_Controller
 
                     // Redirect back to the appropriate form
                     if (isset($_GET['source'])) {
-                        redirect($_GET['source']);
+                        redirect(localPath($_GET['source'], 'leaves'));
                     } else {
                         redirect('leaves');
                     }
@@ -374,7 +372,7 @@ class Leaves extends CI_Controller
                 if ($duration > $availableCredit) {
                     $this->session->set_flashdata('msg', lang('leaves_create_field_duration_message'));
                     if (isset($_GET['source'])) {
-                        redirect($_GET['source']);
+                        redirect(localPath($_GET['source'], 'leaves'));
                     } else {
                         redirect('leaves');
                     }
@@ -402,7 +400,7 @@ class Leaves extends CI_Controller
                 $this->sendMailOnLeaveRequestCreation($leave_id);
             }
             if (isset($_GET['source'])) {
-                redirect($_GET['source']);
+                redirect(localPath($_GET['source'], 'leaves'));
             } else {
                 redirect('leaves');
             }
@@ -527,7 +525,7 @@ class Leaves extends CI_Controller
 
                     // Redirect back to the appropriate form
                     if (isset($_GET['source'])) {
-                        redirect($_GET['source']);
+                        redirect(localPath($_GET['source'], 'leaves'));
                     } else {
                         redirect('leaves');
                     }
@@ -569,7 +567,7 @@ class Leaves extends CI_Controller
                 if ($duration > $availableCredit) {
                     $this->session->set_flashdata('msg', lang('leaves_create_field_duration_message'));
                     if (isset($_GET['source'])) {
-                        redirect($_GET['source']);
+                        redirect(localPath($_GET['source'], 'leaves'));
                     } else {
                         redirect('leaves');
                     }
@@ -610,7 +608,7 @@ class Leaves extends CI_Controller
                 $this->sendMailOnLeaveRequestCreation($id);
             }
             if (isset($_GET['source'])) {
-                redirect($_GET['source']);
+                redirect(localPath($_GET['source'], 'leaves'));
             } else {
                 redirect('leaves');
             }
@@ -658,6 +656,7 @@ class Leaves extends CI_Controller
         if (empty($leave['employee'])) {
             redirect('notfound');
         }
+        $this->auth->checkIfOperationIsAllowed('employee_data', $leave['employee']);
         switch ($leave['status']) {
             case LMS_REQUESTED: //Requested
                 $this->sendMailOnLeaveRequestCreation($id, TRUE);
@@ -668,7 +667,7 @@ class Leaves extends CI_Controller
         }
         $this->session->set_flashdata('msg', lang('leaves_reminder_flash_msg_success'));
         if (isset($_GET['source'])) {
-            redirect($_GET['source']);
+            redirect(localPath($_GET['source'], 'leaves'));
         } else {
             redirect('leaves');
         }
@@ -914,7 +913,7 @@ class Leaves extends CI_Controller
             } else {
                 $this->session->set_flashdata('msg', lang('leaves_delete_flash_msg_error'));
                 if (isset($_GET['source'])) {
-                    redirect($_GET['source']);
+                    redirect(localPath($_GET['source'], 'leaves'));
                 } else {
                     redirect('leaves');
                 }
@@ -922,7 +921,7 @@ class Leaves extends CI_Controller
         }
         $this->session->set_flashdata('msg', lang('leaves_delete_flash_msg_success'));
         if (isset($_GET['source'])) {
-            redirect($_GET['source']);
+            redirect(localPath($_GET['source'], 'leaves'));
         } else {
             redirect('leaves');
         }
@@ -1013,6 +1012,7 @@ class Leaves extends CI_Controller
         $end = $this->input->get('end', TRUE) ?? '';
         if ($id == 0)
             $id = $this->session->userdata('id');
+        $this->auth->checkIfOperationIsAllowed('employee_data', $id);
         echo $this->leaves_model->individual($id, $start, $end);
     }
 
@@ -1097,6 +1097,9 @@ class Leaves extends CI_Controller
     {
         header("Content-Type: application/json");
         $employeeId = intval($this->input->post('id', TRUE));
+        if ($employeeId > 0) {
+            $this->auth->checkIfOperationIsAllowed('employee_data', $employeeId);
+        }
         $type = trim($this->input->post('type', TRUE));
         $date = $this->input->post('startdate', TRUE);
         $d = DateTime::createFromFormat('Y-m-d', $date);

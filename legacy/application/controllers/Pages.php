@@ -106,6 +106,10 @@ class Pages extends CI_Controller
     public function view(string $page = 'home'): void
     {
         $data = getUserContext($this);
+        // bricksum: pages under local/pages are custom reports over everyone's leave: HR and administrators only
+        if (file_exists(FCPATH . 'local/pages/' . $this->language_code . '/' . $page . '.php')) {
+            $this->auth->checkIfOperationIsAllowed('report_list');
+        }
         $trans = array("-" => " ", "_" => " ", "." => " ");
         $data['title'] = ucfirst(strtr($page, $trans)); // Capitalize the first letter
         if ($page === 'home' && $this->language_code === 'ko') {

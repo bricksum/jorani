@@ -338,8 +338,9 @@ class Hr extends CI_Controller
      */
     public function counters(string $source, int $id, ?int $refTmp = NULL): void
     {
-        if ($source == 'collaborators') {
+        if ($source != 'employees') { // bricksum: any other source was not checked at all
             $this->auth->checkIfOperationIsAllowed('list_collaborators');
+            $this->auth->checkIfOperationIsAllowed('employee_data', $id); // bricksum: only one's own collaborators
         }
         if ($source == 'employees') {
             $this->auth->checkIfOperationIsAllowed('list_employees');
@@ -457,8 +458,9 @@ class Hr extends CI_Controller
      */
     public function presence(string $source, int $id, int $month = 0, int $year = 0): void
     {
-        if ($source == 'collaborators') {
+        if ($source != 'employees') { // bricksum: any other source was not checked at all
             $this->auth->checkIfOperationIsAllowed('list_collaborators');
+            $this->auth->checkIfOperationIsAllowed('employee_data', $id); // bricksum: only one's own collaborators
         }
         if ($source == 'employees') {
             $this->auth->checkIfOperationIsAllowed('list_employees');
@@ -608,13 +610,14 @@ class Hr extends CI_Controller
      */
     public function exportPresence(string $source, int $id, int $month = 0, int $year = 0): void
     {
-        if ($source == 'collaborators') {
+        setUserContext($this);
+        if ($source != 'employees') { // bricksum: any other source was not checked at all
             $this->auth->checkIfOperationIsAllowed('list_collaborators');
+            $this->auth->checkIfOperationIsAllowed('employee_data', $id); // bricksum: only one's own collaborators
         }
         if ($source == 'employees') {
             $this->auth->checkIfOperationIsAllowed('list_employees');
         }
-        setUserContext($this);
         $this->lang->load('calendar', $this->language);
         $this->load->model('leaves_model');
         $this->load->model('users_model');
