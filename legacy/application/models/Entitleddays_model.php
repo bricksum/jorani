@@ -61,12 +61,12 @@ class Entitleddays_model extends CI_Model
      * @param int $contractId contract identifier
      * @param string $startDate Start Date
      * @param string $endDate End Date
-     * @param int $days number of days to be added
+     * @param float $days number of days to be added
      * @param int $leaveType Leave type (of the entitled days line)
      * @param string $description Description of the entitled days line
      * @return int inserted entitled days record id
      */
-    public function addEntitledDaysToContract(int $contractId, string $startDate, string $endDate, int $days, int $leaveType, string $description): int
+    public function addEntitledDaysToContract(int $contractId, string $startDate, string $endDate, float $days, int $leaveType, string $description): int
     {
         $data = [
             'contract' => $contractId,
@@ -85,12 +85,12 @@ class Entitleddays_model extends CI_Model
      * @param int $userId employee identifier
      * @param string $startDate Start Date
      * @param string $endDate End Date
-     * @param int $days number of days to be added
+     * @param float $days number of days to be added
      * @param int $type Leave type (of the entitled days line)
      * @param string $description Description of the entitled days line
      * @return int inserted entitled days record id
      */
-    public function addEntitledDaysToEmployee(int $userId, string $startDate, string $endDate, int $days, int $type, string $description): int
+    public function addEntitledDaysToEmployee(int $userId, string $startDate, string $endDate, float $days, int $type, string $description): int
     {
         $data = [
             'employee' => $userId,
@@ -137,12 +137,12 @@ class Entitleddays_model extends CI_Model
      * @param int $id line of entitled days identifier (row id)
      * @param string $startDate Start Date
      * @param string $endDate End Date
-     * @param int $days number of days to be added
+     * @param float $days number of days to be added
      * @param int $type Leave type (of the entitled days line)
      * @param string $description Description of the entitled days line
      * @return bool TRUE if the SQL query is successful, FALSE otherwise
      */
-    public function updateEntitledDays(int $id, string $startDate, string $endDate, int $days, int $type, string $description): bool
+    public function updateEntitledDays(int $id, string $startDate, string $endDate, float $days, int $type, string $description): bool
     {
         $data = [
             'startdate' => $startDate,
