@@ -335,7 +335,7 @@ class Dayoffs_model extends CI_Model
                 'id' => $entry->id,
                 'title' => $title,
                 'start' => $startDateEntry,
-                'color' => '#000000',
+                'color' => '#e9ebee', 'textColor' => '#3a3f47', // bricksum: a day off is a quiet grey, not black
                 'allDay' => $allDay,
                 'end' => $endDateEntry,
                 'startdatetype' => $startdatetype,
@@ -415,7 +415,7 @@ class Dayoffs_model extends CI_Model
                 'id' => $entry->id,
                 'title' => $entry->name . ': ' . $title,
                 'start' => $startdate,
-                'color' => '#000000',
+                'color' => '#e9ebee', 'textColor' => '#3a3f47', // bricksum: a day off is a quiet grey, not black
                 'allDay' => $allDay,
                 'end' => $enddate,
                 'startdatetype' => $startdatetype,
@@ -499,7 +499,7 @@ class Dayoffs_model extends CI_Model
                 'id' => $entry->id,
                 'title' => $entry->name . ': ' . $title,
                 'start' => $startdate,
-                'color' => '#000000',
+                'color' => '#e9ebee', 'textColor' => '#3a3f47', // bricksum: a day off is a quiet grey, not black
                 'allDay' => $allDay,
                 'end' => $enddate,
                 'startdatetype' => $startdatetype,

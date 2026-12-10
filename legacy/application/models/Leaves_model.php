@@ -946,19 +946,19 @@ class Leaves_model extends CI_Model
                 $allDay = TRUE;
             }
 
-            $color = '#ff0000';
+            $color = '#c4242a';
             switch ($entry->status) {
                 case 1:
-                    $color = '#999';
+                    $color = '#7d8591';
                     break;     // Planned
                 case 2:
-                    $color = '#f89406';
+                    $color = '#a86a08';
                     break;  // Requested
                 case 3:
-                    $color = '#468847';
+                    $color = '#1d5fbf';
                     break;  // Accepted
                 case 4:
-                    $color = '#ff0000';
+                    $color = '#c4242a';
                     break;  // Rejected
             }
 
@@ -1021,19 +1021,19 @@ class Leaves_model extends CI_Model
                 $allDay = TRUE;
             }
 
-            $color = '#ff0000';
+            $color = '#c4242a';
             switch ($entry->status) {
                 case 1:
-                    $color = '#999';
+                    $color = '#7d8591';
                     break;     // Planned
                 case 2:
-                    $color = '#f89406';
+                    $color = '#a86a08';
                     break;  // Requested
                 case 3:
-                    $color = '#468847';
+                    $color = '#1d5fbf';
                     break;  // Accepted
                 case 4:
-                    $color = '#ff0000';
+                    $color = '#c4242a';
                     break;  // Rejected
             }
 
@@ -1095,19 +1095,19 @@ class Leaves_model extends CI_Model
                 $allDay = TRUE;
             }
 
-            $color = '#ff0000';
+            $color = '#c4242a';
             switch ($entry->status) {
                 case 1:
-                    $color = '#999';
+                    $color = '#7d8591';
                     break;     // Planned
                 case 2:
-                    $color = '#f89406';
+                    $color = '#a86a08';
                     break;  // Requested
                 case 3:
-                    $color = '#468847';
+                    $color = '#1d5fbf';
                     break;  // Accepted
                 case 4:
-                    $color = '#ff0000';
+                    $color = '#c4242a';
                     break;  // Rejected
             }
 
@@ -1188,22 +1188,22 @@ class Leaves_model extends CI_Model
                 $allDay = TRUE;
             }
 
-            $color = '#ff0000';
+            $color = '#c4242a';
             switch ($entry->status) {
                 case 1:
-                    $color = '#999';
+                    $color = '#7d8591';
                     break;     // Planned
                 case 2:
-                    $color = '#f89406';
+                    $color = '#a86a08';
                     break;  // Requested
                 case 3:
-                    $color = '#468847';
+                    $color = '#1d5fbf';
                     break;  // Accepted
                 case 4:
-                    $color = '#ff0000';
+                    $color = '#c4242a';
                     break;  // Rejected
                 default:
-                    $color = '#ff0000';
+                    $color = '#c4242a';
                     break;  // Cancellation and Canceled
             }
             $title = $entry->firstname . ' ' . $entry->lastname;
@@ -1308,22 +1308,22 @@ class Leaves_model extends CI_Model
                 $allDay = TRUE;
             }
 
-            $color = '#ff0000';
+            $color = '#c4242a';
             switch ($entry->status) {
                 case LMS_PLANNED:
-                    $color = '#999';
+                    $color = '#7d8591';
                     break;
                 case LMS_REQUESTED:
-                    $color = '#f89406';
+                    $color = '#a86a08';
                     break;
                 case LMS_ACCEPTED:
-                    $color = '#468847';
+                    $color = '#1d5fbf';
                     break;
                 case LMS_REJECTED:
-                    $color = '#ff0000';
+                    $color = '#c4242a';
                     break;
                 default:
-                    $color = '#ff0000';
+                    $color = '#c4242a';
                     break;  // Cancellation and Canceled
             }
             $title = $entry->firstname . ' ' . $entry->lastname;

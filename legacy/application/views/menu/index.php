@@ -36,185 +36,103 @@ $this->lang->load('menu', $language); ?>
   </script>
 <?php } ?>
 
+<?php
+// bricksum: a labelled sidebar in place of upstream's top navbar. Same destinations and the same
+// permission checks; groups fold, and the group holding the current page is open.
+$bxKo = ($language_code ?? 'en') === 'ko';
+$bxOvertime = $this->config->item('disable_overtime') === FALSE;
+$bxGlobalCals = ($is_hr == TRUE) || ($is_admin == TRUE) || ($this->config->item('hide_global_cals_to_users') === FALSE);
+$bxGroups = [];
+$bxGroups[] = [lang('menu_requests_leaves'), TRUE, [
+    ['leaves/counters', lang('menu_leaves_counters'), 0],
+    ['leaves', lang('menu_leaves_list_requests'), 0],
+]];
+if ($is_manager == TRUE) {
+    $items = [['requests', lang('menu_validation_leaves'), (int) $requested_leaves_count]];
+    if ($bxOvertime) $items[] = ['overtime', lang('menu_validation_overtime'), (int) $requested_extra_count];
+    $items[] = ['requests/collaborators', lang('menu_validation_collaborators'), 0];
+    $items[] = ['requests/delegations', lang('menu_validation_delegations'), 0];
+    $items[] = ['requests/balance', lang('menu_hr_report_leave_balance'), 0];
+    $bxGroups[] = [lang('menu_validation_title'), TRUE, $items];
+}
+$items = [['calendar/individual', lang('menu_calendar_individual'), 0], ['calendar/year', lang('menu_calendar_year'), 0]];
+if ($this->config->item('disable_workmates_calendar') == FALSE) $items[] = ['calendar/workmates', lang('menu_calendar_workmates'), 0];
+if ($is_manager == TRUE) $items[] = ['calendar/collaborators', lang('menu_calendar_collaborators'), 0];
+if ($bxGlobalCals) {
+    if ($this->config->item('disable_department_calendar') == FALSE) $items[] = ['calendar/department', lang('menu_calendar_department'), 0];
+    $items[] = ['calendar/organization', lang('menu_calendar_organization'), 0];
+    $items[] = ['calendar/tabular', lang('menu_calendar_tabular'), 0];
+}
+$bxGroups[] = [lang('menu_calendar_title'), TRUE, $items];
+if ($bxOvertime) {
+    $bxGroups[] = [lang('menu_requests_overtime'), FALSE, [
+        ['extra', lang('menu_requests_list_extras'), 0],
+        ['extra/create', lang('menu_requests_request_extra'), 0],
+    ]];
+}
+if ($is_hr == TRUE) {
+    $bxGroups[] = [lang('menu_hr_title'), FALSE, [
+        ['hr/employees', lang('menu_hr_list_employees'), 0],
+        ['organization', lang('menu_hr_list_organization'), 0],
+        ['contracts', lang('menu_hr_list_contracts'), 0],
+        ['positions', lang('menu_hr_list_positions'), 0],
+        ['reports/balance', lang('menu_hr_report_leave_balance'), 0],
+        ['reports/leaves', lang('menu_hr_report_leaves'), 0],
+        ['reports', lang('menu_hr_reports_divider'), 0],
+    ]];
+}
+if (($is_hr == TRUE) || ($is_admin == TRUE)) {
+    $items = [['users', lang('menu_admin_list_users'), 0], ['leavetypes', lang('menu_hr_list_leaves_type'), 0],
+        ['admin/diagnostic', lang('menu_admin_diagnostic'), 0]];
+    if ($is_admin == TRUE) {
+        $items[] = ['admin/settings', lang('menu_admin_settings'), 0];
+        $items[] = ['admin/oauthclients', lang('menu_admin_oauth_clients'), 0];
+    }
+    $bxGroups[] = [lang('menu_admin_title'), FALSE, $items];
+}
+// The current page is the nav path that is the longest prefix of the URI
+$bxUri = trim(uri_string(), '/');
+$bxActive = $bxUri === 'home' || $bxUri === '' ? 'home' : '';
+foreach ($bxGroups as $g) {
+    foreach ($g[2] as $it) {
+        if (($bxUri === $it[0] || strpos($bxUri, $it[0] . '/') === 0) && strlen($it[0]) > strlen($bxActive) && $bxActive !== 'home') {
+            $bxActive = $it[0];
+        }
+    }
+}
+$urlLogout = $this->config->item('saml_enabled') === TRUE ? 'api/slo' : 'session/logout';
+?>
+<input type="checkbox" id="bxNavToggle" class="bx-nav-toggle" aria-hidden="true">
+<header class="bx-topbar">
+  <label for="bxNavToggle" class="bx-topbar-menu" aria-label="<?php echo $bxKo ? '메뉴' : 'Menu'; ?>"><i class="mdi mdi-menu"></i></label>
+  <a href="<?php echo base_url(); ?>home" class="bx-brand"><span class="bx-mark" aria-hidden="true"></span><?php echo $bxKo ? 'Bricksum 휴가' : 'Bricksum Leave'; ?></a>
+</header>
+<nav class="bx-side" aria-label="<?php echo $bxKo ? '주 메뉴' : 'Main'; ?>">
+  <a href="<?php echo base_url(); ?>home" class="bx-brand"><span class="bx-mark" aria-hidden="true"></span><?php echo $bxKo ? 'Bricksum 휴가' : 'Bricksum Leave'; ?></a>
+  <a class="bx-new" href="<?php echo base_url(); ?>leaves/create"><i class="mdi mdi-plus"></i><?php echo lang('menu_leaves_request_button'); ?></a>
+  <a class="bx-item<?php echo $bxActive === 'home' ? ' is-active' : ''; ?>" href="<?php echo base_url(); ?>home"><?php echo $bxKo ? '홈' : 'Home'; ?></a>
+  <?php foreach ($bxGroups as $g) {
+      $open = $g[1];
+      foreach ($g[2] as $it) { if ($it[0] === $bxActive) $open = TRUE; } ?>
+    <details class="bx-group"<?php echo $open ? ' open' : ''; ?>>
+      <summary><?php echo html_escape($g[0]); ?></summary>
+      <?php foreach ($g[2] as $it) { ?>
+        <a class="bx-item<?php echo $it[0] === $bxActive ? ' is-active' : ''; ?>" href="<?php echo base_url() . $it[0]; ?>"<?php echo $it[0] === $bxActive ? ' aria-current="page"' : ''; ?>><span><?php echo html_escape($it[1]); ?></span><?php if ($it[2] > 0) { ?><span class="bx-count"><?php echo (int) $it[2]; ?></span><?php } ?></a>
+      <?php } ?>
+    </details>
+  <?php } ?>
+  <div class="bx-user">
+    <a class="bx-item" href="<?php echo base_url(); ?>users/myprofile" title="<?php echo lang('menu_banner_tip_myprofile'); ?>"><i class="mdi mdi-account-circle-outline"></i><span><?php echo html_escape($fullname); ?></span></a>
+    <?php if ($this->config->item('ldap_enabled') === FALSE && $this->config->item('saml_enabled') === FALSE) { ?>
+      <a class="bx-item" href="#" id="cmdChangePassword"><i class="mdi mdi-lock-outline"></i><span><?php echo lang('menu_banner_tip_reset'); ?></span></a>
+    <?php } ?>
+    <a class="bx-item" href="<?php echo base_url() . $urlLogout; ?>"><i class="mdi mdi-logout"></i><span><?php echo lang('menu_banner_logout'); ?></span></a>
+  </div>
+</nav>
+<label for="bxNavToggle" class="bx-scrim" aria-hidden="true"></label>
+
 <div id="wrap">
-  <div class="navbar navbar-inverse navbar-fixed-top">
-    <div class="navbar-inner">
-      <a href="<?php echo base_url(); ?>home" class="brand">&nbsp;<img
-          src="<?php echo base_url(); ?>assets/images/brand.png" height="18" width="18"
-          style="margin-top:-6px;">&nbsp;Jorani</a>
-      <div class="nav-responsive">
-        <ul class="nav">
-          <li><a href="<?php echo base_url(); ?>leaves" title="<?php echo lang('menu_leaves_list_requests'); ?>"><i
-                class="mdi mdi-format-list-bulleted"></i></a></li>
-
-          <?php if (($is_hr == TRUE) || ($is_admin == TRUE)) { ?>
-            <li class="dropdown">
-              <a href="#" class="dropdown-toggle" data-toggle="dropdown"><?php echo lang('menu_admin_title'); ?> <b
-                  class="caret"></b></a>
-              <ul class="dropdown-menu">
-                <li><a href="<?php echo base_url(); ?>users"><?php echo lang('menu_admin_list_users'); ?></a></li>
-                <li><a href="<?php echo base_url(); ?>users/create"><?php echo lang('menu_admin_add_user'); ?></a></li>
-                <li class="divider"></li>
-                <li class="nav-header"><?php echo lang('menu_hr_leaves_type_divider'); ?></li>
-                <li><a href="<?php echo base_url(); ?>leavetypes"><?php echo lang('menu_hr_list_leaves_type'); ?></a></li>
-                <li class="divider"></li>
-                <li class="nav-header"><?php echo lang('menu_admin_settings_divider'); ?></li>
-                <li><a href="<?php echo base_url(); ?>admin/diagnostic"><?php echo lang('menu_admin_diagnostic'); ?></a>
-                </li>
-                <?php if ($is_admin == TRUE) { ?>
-                  <li><a href="<?php echo base_url(); ?>admin/settings"><?php echo lang('menu_admin_settings'); ?></a></li>
-                  <li><a
-                      href="<?php echo base_url(); ?>admin/oauthclients"><?php echo lang('menu_admin_oauth_clients'); ?></a>
-                  </li>
-                <?php } ?>
-              </ul>
-            </li>
-          <?php } ?>
-
-          <?php if ($is_hr == TRUE) { ?>
-            <li class="dropdown">
-              <a href="#" class="dropdown-toggle" data-toggle="dropdown"><?php echo lang('menu_hr_title'); ?> <b
-                  class="caret"></b></a>
-              <ul class="dropdown-menu">
-                <li class="nav-header"><?php echo lang('menu_hr_employees_divider'); ?></li>
-                <li><a href="<?php echo base_url(); ?>hr/employees"><?php echo lang('menu_hr_list_employees'); ?></a></li>
-                <li><a href="<?php echo base_url(); ?>organization"><?php echo lang('menu_hr_list_organization'); ?></a>
-                </li>
-                <li class="divider"></li>
-                <li class="nav-header"><?php echo lang('menu_hr_contracts_divider'); ?></li>
-                <li><a href="<?php echo base_url(); ?>contracts"><?php echo lang('menu_hr_list_contracts'); ?></a></li>
-                <li><a href="<?php echo base_url(); ?>positions"><?php echo lang('menu_hr_list_positions'); ?></a></li>
-                <li class="divider"></li>
-                <li class="nav-header"><?php echo lang('menu_hr_reports_divider'); ?></li>
-                <li><a
-                    href="<?php echo base_url(); ?>reports/balance"><?php echo lang('menu_hr_report_leave_balance'); ?></a>
-                </li>
-                <li><a href="<?php echo base_url(); ?>reports/leaves"><?php echo lang('menu_hr_report_leaves'); ?></a>
-                </li>
-                <li><a href="<?php echo base_url(); ?>reports"><?php echo lang('menu_hr_reports_divider'); ?></a></li>
-              </ul>
-            </li>
-          <?php } ?>
-
-          <?php if ($is_manager == TRUE) { ?>
-            <li class="dropdown">
-              <a href="#" class="dropdown-toggle" data-toggle="dropdown">
-                <?php echo lang('menu_validation_title'); ?>&nbsp;
-                <?php if ($requests_count > 0) { ?>
-                  <span class="badge badge-warning"><?php echo $requests_count; ?></span>
-                <?php } ?>
-                &nbsp;<b class="caret"></b>
-              </a>
-              <ul class="dropdown-menu">
-                <li><a
-                    href="<?php echo base_url(); ?>requests/delegations"><?php echo lang('menu_validation_delegations'); ?></a>
-                </li>
-                <li><a
-                    href="<?php echo base_url(); ?>requests/collaborators"><?php echo lang('menu_validation_collaborators'); ?></a>
-                </li>
-                <li><a
-                    href="<?php echo base_url(); ?>requests/balance"><?php echo lang('menu_hr_report_leave_balance'); ?></a>
-                </li>
-                <li class="divider"></li>
-                <li class="nav-header"><?php echo lang('menu_validation_title'); ?></li>
-                <li><a href="<?php echo base_url(); ?>requests">
-                    <?php if ($requested_leaves_count > 0) { ?>
-                      <span class="badge badge-info"><?php echo $requested_leaves_count; ?></span>
-                    <?php } ?>
-                    <?php echo lang('menu_validation_leaves'); ?></a></li>
-                <?php if ($this->config->item('disable_overtime') === FALSE) { ?>
-                  <li><a href="<?php echo base_url(); ?>overtime">
-                      <?php if ($requested_extra_count > 0) { ?>
-                        <span class="badge badge-info"><?php echo $requested_extra_count; ?></span>
-                      <?php } ?>
-                      <?php echo lang('menu_validation_overtime'); ?></a></li>
-                <?php } ?>
-              </ul>
-            </li>
-          <?php } ?>
-
-          <li class="dropdown">
-            <a href="#" class="dropdown-toggle" data-toggle="dropdown"><?php echo lang('menu_requests_title'); ?> <b
-                class="caret"></b></a>
-            <ul class="dropdown-menu">
-              <li class="nav-header"><?php echo lang('menu_requests_leaves'); ?></li>
-              <li><a href="<?php echo base_url(); ?>leaves/counters"><?php echo lang('menu_leaves_counters'); ?></a>
-              </li>
-              <li><a href="<?php echo base_url(); ?>leaves"><?php echo lang('menu_leaves_list_requests'); ?></a></li>
-              <li><a href="<?php echo base_url(); ?>leaves/create"><?php echo lang('menu_leaves_create_request'); ?></a>
-              </li>
-              <?php if ($this->config->item('disable_overtime') === FALSE) { ?>
-                <li class="divider"></li>
-                <li class="nav-header"><?php echo lang('menu_requests_overtime'); ?></li>
-                <li><a href="<?php echo base_url(); ?>extra"><?php echo lang('menu_requests_list_extras'); ?></a></li>
-                <li><a href="<?php echo base_url(); ?>extra/create"><?php echo lang('menu_requests_request_extra'); ?></a>
-                </li>
-              <?php } ?>
-            </ul>
-          </li>
-
-          <li class="dropdown">
-            <a href="#" class="dropdown-toggle" data-toggle="dropdown"><?php echo lang('menu_calendar_title'); ?> <b
-                class="caret"></b></a>
-            <ul class="dropdown-menu">
-              <li><a
-                  href="<?php echo base_url(); ?>calendar/individual"><?php echo lang('menu_calendar_individual'); ?></a>
-              </li>
-              <li><a href="<?php echo base_url(); ?>calendar/year"><?php echo lang('menu_calendar_year'); ?></a></li>
-              <?php if ($this->config->item('disable_workmates_calendar') == FALSE) { ?>
-                <li><a
-                    href="<?php echo base_url(); ?>calendar/workmates"><?php echo lang('menu_calendar_workmates'); ?></a>
-                </li>
-              <?php } ?>
-              <?php if ($is_manager == TRUE) { ?>
-                <li><a
-                    href="<?php echo base_url(); ?>calendar/collaborators"><?php echo lang('menu_calendar_collaborators'); ?></a>
-                </li>
-              <?php } ?>
-              <?php if (($is_hr == TRUE) || ($is_admin == TRUE) || ($this->config->item('hide_global_cals_to_users') === FALSE)) { ?>
-                <?php if ($this->config->item('disable_department_calendar') == FALSE) { ?>
-                  <li><a
-                      href="<?php echo base_url(); ?>calendar/department"><?php echo lang('menu_calendar_department'); ?></a>
-                  </li>
-                <?php } ?>
-                <li><a
-                    href="<?php echo base_url(); ?>calendar/organization"><?php echo lang('menu_calendar_organization'); ?></a>
-                </li>
-                <li><a href="<?php echo base_url(); ?>calendar/tabular"><?php echo lang('menu_calendar_tabular'); ?></a>
-                </li>
-              <?php } ?>
-            </ul>
-          </li>
-
-          <li>
-            <form class="navbar-form pull-left">
-              <a class="btn btn-warning"
-                href="<?php echo base_url(); ?>leaves/create"><b><?php echo lang('menu_leaves_request_button'); ?></b></a>
-            </form>
-          </li>
-        </ul>
-
-        <ul class="nav pull-right">
-          <a href="<?php echo base_url(); ?>users/myprofile" class="brand"><?php echo $fullname; ?></a>
-          <li><a href="<?php echo base_url(); ?>users/myprofile"
-              title="<?php echo lang('menu_banner_tip_myprofile'); ?>"><i class="mdi mdi-account-box-outline"></i></a>
-          </li>
-          <?php if ($this->config->item('ldap_enabled') === FALSE && $this->config->item('saml_enabled') === FALSE) { ?>
-            <li><a href="#" id="cmdChangePassword" title="<?php echo lang('menu_banner_tip_reset'); ?>"><i
-                  class="mdi mdi-lock"></i></a></li>
-          <?php }
-          $urlLogout = 'session/logout';
-          if ($this->config->item('saml_enabled') === TRUE) {
-            $urlLogout = 'api/slo';
-          } ?>
-          <li><a href="<?php echo base_url() . $urlLogout; ?>" title="<?php echo lang('menu_banner_logout'); ?>"><i
-                class="mdi mdi-logout"></i></a></li>
-        </ul>
-      </div>
-    </div>
-  </div><!-- /.navbar -->
-
   <div class="container-fluid">
     <div class="row-fluid">
-      <div class="span12">&nbsp;</div>
+      <div class="span12 bx-top-spacer"></div>
     </div>

@@ -49,7 +49,7 @@ $currentDay = (int) date('d');
 
 <div class="row-fluid">
     <div class="span12">
-        <table class="table table-bordered table-condensed">
+        <table class="table table-bordered table-condensed bx-year">
             <thead>
                 <tr>
                     <td>&nbsp;</td>
@@ -139,7 +139,7 @@ $currentDay = (int) date('d');
                             } ?>
                         <?php //Fill
                             if ($pad_day <= 31)
-                                echo '<td colspan="' . (32 - $pad_day) . '" rowspan="2" style="background-color:#00FFFF;">&nbsp;</td>';
+                                echo '<td colspan="' . (32 - $pad_day) . '" rowspan="2" style="background:#f2f4f7;">&nbsp;</td>';
                             ?>
                     </tr>
                     <tr>

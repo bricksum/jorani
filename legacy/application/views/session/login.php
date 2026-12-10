@@ -95,20 +95,13 @@
                 <?php } ?>
             </div>
             <div class="span6" style="height:100%;">
-                <div class="row-fluid">
-                    <div class="span12">
-                        <img src="<?php echo base_url(); ?>assets/images/logo_simple.png">
-                    </div>
-                </div>
-                <div class="row-fluid">
-                    <div class="span12">&nbsp;</div>
-                </div>
-                <div class="row-fluid">
-                    <div class="span12">
-                        <span style="font-size: 250%; font-weight: bold; line-height: 100%;">
-                            <center><?php echo lang('Leave Management System'); ?></center>
-                        </span>
-                    </div>
+                <?php // bricksum: the product's own mark and name in place of upstream's logo ?>
+                <div class="bx-login-brand">
+                    <span class="bx-mark" aria-hidden="true"></span>
+                    <p class="bx-login-name"><?php echo ($language_code ?? 'en') === 'ko' ? 'Bricksum 휴가' : 'Bricksum Leave'; ?></p>
+                    <p class="bx-login-note"><?php echo ($language_code ?? 'en') === 'ko'
+                        ? '휴가 신청과 승인, 잔여 일수, 팀 캘린더를 한곳에서 봅니다.'
+                        : 'Leave requests and approvals, balances and the team calendar in one place.'; ?></p>
                 </div>
             </div>
         </div>

@@ -43,6 +43,58 @@ class Pages extends CI_Controller
     }
 
     /**
+     * bricksum: what the home screen shows — the person's balance per leave type, their coming
+     * leave, the requests waiting for them as a manager, and who is away in the next 14 days.
+     * @return array<string, mixed>
+     */
+    private function homeData(): array
+    {
+        $this->load->model('leaves_model');
+        $userId = (int) $this->user_id;
+        $today = date('Y-m-d');
+        $to = date('Y-m-d', strtotime('+13 days'));
+
+        $balances = [];
+        $summary = $this->leaves_model->getLeaveBalanceForEmployee($userId, $today);
+        foreach (($summary ?? []) as $name => $row) {
+            $entitled = (float) ($row[1] ?? 0);
+            $taken = (float) ($row[0] ?? 0);
+            if ($entitled > 0 || $taken > 0) {
+                $balances[] = ['name' => (string) $name, 'entitled' => $entitled, 'taken' => $taken, 'left' => $entitled - $taken];
+            }
+        }
+        usort($balances, static fn($a, $b) => $b['entitled'] <=> $a['entitled']);
+
+        $mine = $this->db->select('leaves.id, leaves.startdate, leaves.enddate, leaves.duration, leaves.status, types.name AS type')
+            ->from('leaves')->join('types', 'types.id = leaves.type')
+            ->where('leaves.employee', $userId)->where('leaves.enddate >=', $today)->where_in('leaves.status', [1, 2, 3])
+            ->order_by('leaves.startdate', 'asc')->limit(5)->get()->result_array();
+
+        $waiting = $this->db->select('leaves.id, leaves.startdate, leaves.enddate, leaves.duration, types.name AS type, users.firstname, users.lastname')
+            ->from('leaves')->join('types', 'types.id = leaves.type')->join('users', 'users.id = leaves.employee')
+            ->where('users.manager', $userId)->where('leaves.status', 2)
+            ->order_by('leaves.startdate', 'asc')->limit(5)->get()->result_array();
+        $waitingCount = (int) $this->leaves_model->countLeavesRequestedToManager($userId);
+
+        // Away in the next 14 days: accepted and requested leave of active people, without the leave type
+        $people = $this->db->select('id, firstname, lastname')->from('users')->where('active', 1)
+            ->order_by('lastname', 'asc')->order_by('firstname', 'asc')->limit(40)->get()->result_array();
+        $away = $this->db->select('employee, startdate, enddate, status')->from('leaves')
+            ->where('startdate <=', $to)->where('enddate >=', $today)->where_in('status', [2, 3])->get()->result_array();
+        $contract = $this->db->select('contract')->from('users')->where('id', $userId)->get()->row();
+        $off = [];
+        if (!is_null($contract) && !is_null($contract->contract)) {
+            $rows = $this->db->select('date, title')->from('dayoffs')->where('contract', (int) $contract->contract)
+                ->where('date >=', $today)->where('date <=', $to)->get()->result_array();
+            foreach ($rows as $row) {
+                $off[$row['date']] = (string) $row['title'];
+            }
+        }
+        return ['bx_today' => $today, 'bx_balances' => $balances, 'bx_mine' => $mine, 'bx_waiting' => $waiting,
+            'bx_waiting_count' => $waitingCount, 'bx_people' => $people, 'bx_away' => $away, 'bx_off' => $off];
+    }
+
+    /**
      * Display a page with this order of priority (based on the provided page name) :
      *  1. Does the page exist into local/pages/{lang}/ (this allows you to overwrite default pages)?
      *  2. Does the page exist into the views available in views/pages/ folder?
@@ -55,10 +107,18 @@ class Pages extends CI_Controller
         $data = getUserContext($this);
         $trans = array("-" => " ", "_" => " ", "." => " ");
         $data['title'] = ucfirst(strtr($page, $trans)); // Capitalize the first letter
+        if ($page === 'home' && $this->language_code === 'ko') {
+            $data['title'] = '홈';
+        }
         //The page containing export in their name are returning another MIMETYPE
         if (strpos($page, 'export') === FALSE) {//Don't include header and menu
             $this->load->view('templates/header', $data);
             $this->load->view('menu/index', $data);
+        }
+        if ($page === 'home') { // bricksum: the home screen is built from data, in one view for every language
+            $this->load->view('pages/home_dashboard', array_merge($data, $this->homeData()));
+            $this->load->view('templates/footer', $data);
+            return;
         }
         $view = 'pages/' . $this->language_code . '/' . $page . '.php';
         $pathCI = APPPATH . 'views/';
