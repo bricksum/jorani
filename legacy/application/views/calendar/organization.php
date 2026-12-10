@@ -160,7 +160,9 @@
 
     //Refresh the calendar if data is available
     function refresh_calendar() {
-        //console.log(selectedEntity);
+        // bricksum: "list" mode without a list (id -1 or unset) asked for leaves/list/-1, which is no route
+        // and answered with a page instead of JSON ("unexpected Ajax error"); fall back to the entity.
+        if (selectedEntity == false && !(parseInt(listId, 10) > 0)) selectedEntity = true;
         $('#calendar').fullCalendar('removeEventSources');
         <?php if ($logged_in == TRUE) { ?>
             if (selectedEntity == true) {
@@ -413,7 +415,7 @@
             includeChildren = Cookies.get('cal_includeChildren');
             toggleDayoffs = Cookies.get('cal_dayoffs');
             selectedEntity = Cookies.get('selected') !== undefined && Cookies.get('selected') == "list" ? false : true;
-            listId = Cookies.set('listId');
+            listId = Cookies.get('listId'); // bricksum: was Cookies.set, which never read the saved list
 
             if (selectedEntity == false) {
                 $('#spnAddOn').html('<i class="mdi mdi-account-multiple" aria-hidden="true"></i>');
