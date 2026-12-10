@@ -21,3 +21,11 @@ $lang['session_login_flash_bad_credentials'] = 'Invalid login id or password';
 $lang['session_login_flash_change_language'] = 'The language has been succesfully set to ';
 $lang['session_login_flash_account_disabled'] = 'Your account is disabled. Please contact your HR Officer / Manager.';
 $lang['session_login_no_slo'] = 'You have logged out of Jorani but are still logged into your Identity Provider. Click on Login to automatically log back into Jorani.';
+
+// bricksum: registration after a first SSO sign-in (session/register)
+$lang['session_register_title'] = 'Complete your registration';
+$lang['session_register_intro'] = 'This is your first sign-in. Fill in the form to finish.';
+$lang['session_register_button'] = 'Finish';
+$lang['session_register_cancel'] = 'Cancel';
+$lang['session_register_date_error'] = 'The hiring date is not a valid date.';
+$lang['session_register_field_email'] = 'E-mail';

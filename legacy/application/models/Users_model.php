@@ -143,18 +143,28 @@ class Users_model extends CI_Model
     }
 
     /**
-     * bricksum: create a user at a person's first SSO sign-in. Does nothing if any user (active
-     * or not) already has this e-mail, so a deactivated person is not let back in.
-     * @param string $email e-mail claim of the issuer
-     * @param string $name display name claim (may be empty)
-     * @param string $language language code of the session
-     * @return bool TRUE if a user was created
+     * bricksum: TRUE if any user, active or not, has this e-mail
      */
-    public function createFromSso(string $email, string $name, string $language): bool
+    public function emailExists(string $email): bool
     {
         $this->db->from('users');
         $this->db->where('email', $email);
-        if ($this->db->get()->num_rows() > 0) {
+        return $this->db->get()->num_rows() > 0;
+    }
+
+    /**
+     * bricksum: create the user a person registers after their first SSO sign-in. The caller has
+     * validated $profile; everything that decides rights (role, manager, contract, e-mail, login,
+     * password) is set here and never taken from the person. Does nothing if any user (active or
+     * not) already has this e-mail, so a deactivated person is not let back in.
+     * @param string $email e-mail claim of the issuer
+     * @param array{firstname: string, lastname: string, organization: int, position: int, datehired: string} $profile
+     * @param string $language language code of the session
+     * @return bool TRUE if a user was created
+     */
+    public function createFromSso(string $email, array $profile, string $language): bool
+    {
+        if ($this->emailExists($email)) {
             return FALSE;
         }
         $base = preg_replace('/[^a-z0-9._-]/', '', strtolower(strstr($email, '@', TRUE) ?: $email)) ?: 'user';
@@ -162,24 +172,23 @@ class Users_model extends CI_Model
         for ($ii = 2; !$this->isLoginAvailable($login); $ii++) {
             $login = $base . $ii;
         }
-        $name = trim($name) !== '' ? trim($name) : $base;
-        $pos = strrpos($name, ' ');
         // No password a person could know: sign-in stays with the issuer
         $salt = '$2a$08$' . substr(strtr(base64_encode($this->getRandomBytes(16)), '+', '.'), 0, 22) . '$';
         $this->db->insert('users', [
-            'firstname' => $pos === FALSE ? $name : substr($name, 0, $pos),
-            'lastname' => $pos === FALSE ? '' : substr($name, $pos + 1),
+            'firstname' => $profile['firstname'],
+            'lastname' => $profile['lastname'],
             'login' => $login,
             'email' => $email,
             'password' => crypt(bin2hex($this->getRandomBytes(32)), $salt),
             'role' => 2,
             'manager' => (int) $this->config->item('oauth2_new_user_manager'),
             'contract' => (int) $this->config->item('oauth2_new_user_contract'),
-            'organization' => 0,
+            'organization' => (int) $profile['organization'],
+            'position' => (int) $profile['position'],
             'identifier' => '',
             'language' => $language,
             'timezone' => $this->config->item('default_timezone'),
-            'datehired' => date('Y-m-d'),
+            'datehired' => $profile['datehired'],
             'random_hash' => rtrim(strtr(base64_encode($this->getRandomBytes(24)), '+/', '-_'), '='),
         ]);
         return TRUE;

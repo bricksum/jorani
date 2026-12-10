@@ -304,7 +304,7 @@ class Connection extends CI_Controller
 
     /**
      * bricksum: end of an OpenID Connect sign-in. Signs in the existing, active user whose
-     * e-mail equals the issuer's `email` claim, creating that user first if `oauth2_auto_create` is on.
+     * e-mail equals the issuer's `email` claim; with `oauth2_auto_create`, a person nobody has a user for is sent to register().
      */
     public function loginOidcCallback(): void
     {
@@ -328,24 +328,140 @@ class Connection extends CI_Controller
                 $email = isset($owner['email']) ? (string) $owner['email'] : '';
                 if ($email !== '') {
                     $this->load->model('users_model');
-                    if (filter_var($this->config->item('oauth2_auto_create'), FILTER_VALIDATE_BOOLEAN)) {
-                        $name = isset($owner['name']) ? (string) $owner['name'] : '';
-                        if ($this->users_model->createFromSso($email, $name, (string) $this->session->userdata('language_code'))) {
-                            log_message('error', '{controllers/connection/loginOidcCallback} created a user for ' . $email);
-                        }
-                    }
                     $loggedin = $this->users_model->checkCredentialsEmail($email);
+                    if ($loggedin !== TRUE
+                        && filter_var($this->config->item('oauth2_auto_create'), FILTER_VALIDATE_BOOLEAN)
+                        && !$this->users_model->emailExists($email)) {
+                        // Nobody has this e-mail yet: the person completes their own registration.
+                        // The e-mail stays in the server-side session; the form never posts it.
+                        $this->session->sess_regenerate(TRUE);
+                        $this->session->set_userdata('sso_pending', [
+                            'email' => $email,
+                            'name' => isset($owner['name']) ? (string) $owner['name'] : '',
+                            'time' => time(),
+                        ]);
+                        redirect('session/register');
+                        return;
+                    }
                 }
             } catch (Exception $e) {
                 log_message('error', '{controllers/connection/loginOidcCallback} ' . $e->getMessage());
             }
         }
         if ($loggedin === TRUE) {
+            $this->session->sess_regenerate(TRUE);
             redirect('home');
         } else {
             $this->session->set_flashdata('msg', lang('session_login_flash_bad_credentials'));
             redirect('session/login');
         }
+    }
+
+    /**
+     * bricksum: the registration a person completes after their first SSO sign-in (GET shows the
+     * form, POST creates the user). Reachable only with `sso_pending` in the session, which
+     * loginOidcCallback sets after the issuer vouched for the e-mail. The person chooses their
+     * name, department, position and hiring date; nothing that decides rights.
+     */
+    public function register(): void
+    {
+        if (is_null($this->oidcProvider()) || !filter_var($this->config->item('oauth2_auto_create'), FILTER_VALIDATE_BOOLEAN)) {
+            show_404();
+            return;
+        }
+        $pending = $this->session->userdata('sso_pending');
+        if (!is_array($pending) || empty($pending['email']) || (time() - (int) ($pending['time'] ?? 0)) > 1800) {
+            $this->session->unset_userdata('sso_pending');
+            redirect('session/login');
+            return;
+        }
+        $email = (string) $pending['email'];
+        $this->load->model('users_model');
+        if ($this->users_model->emailExists($email)) { // created meanwhile (second tab, or by an administrator)
+            $this->session->unset_userdata('sso_pending');
+            if ($this->users_model->checkCredentialsEmail($email) === TRUE) {
+                redirect('home');
+            } else {
+                $this->session->set_flashdata('msg', lang('session_login_flash_bad_credentials'));
+                redirect('session/login');
+            }
+            return;
+        }
+
+        $this->load->helper('form');
+        $this->load->library('form_validation');
+        $this->load->model('organization_model');
+        $this->load->model('positions_model');
+        $this->lang->load('users', $this->session->userdata('language'));
+        $entities = $this->organization_model->getAllEntities();
+        $positions = $this->positions_model->getPositions();
+        $entityIds = implode(',', array_map(static fn($e) => (int) $e->id, $entities));
+        $positionIds = implode(',', array_map(static fn($p) => (int) $p['id'], $positions));
+
+        // Names are printed unescaped by upstream views: letters, marks, digits, space, dot and hyphen only.
+        $nameRule = 'regex_match[/^[\p{L}\p{M}\p{N} .\-]+$/u]';
+        $this->form_validation->set_rules('firstname', lang('users_create_field_firstname'), ['trim', 'required', 'max_length[64]', $nameRule]);
+        $this->form_validation->set_rules('lastname', lang('users_create_field_lastname'), ['trim', 'required', 'max_length[64]', $nameRule]);
+        $this->form_validation->set_rules('entity', lang('users_create_field_entity'), ['required', 'in_list[' . $entityIds . ']']);
+        $this->form_validation->set_rules('position', lang('users_create_field_position'), ['required', 'in_list[' . $positionIds . ']']);
+        $this->form_validation->set_rules('datehired', lang('users_create_field_hired'), ['required', 'regex_match[/^\d{4}-\d{2}-\d{2}$/]']);
+
+        $valid = $this->form_validation->run();
+        $dateError = FALSE;
+        if ($valid === TRUE) {
+            $date = (string) $this->input->post('datehired');
+            $parts = array_map('intval', explode('-', $date));
+            if (!checkdate($parts[1], $parts[2], $parts[0]) || $parts[0] < 1950 || $date > date('Y-m-d', strtotime('+1 year'))) {
+                $valid = FALSE;
+                $dateError = TRUE;
+            }
+        }
+        if ($valid !== TRUE) {
+            $name = trim((string) ($pending['name'] ?? ''));
+            $pos = strrpos($name, ' ');
+            $data['title'] = lang('session_register_title') ?: 'Complete your registration';
+            $data['help'] = '';
+            $data['language'] = $this->session->userdata('language');
+            $data['language_code'] = $this->session->userdata('language_code');
+            $data['email'] = $email;
+            $data['default_firstname'] = $pos === FALSE ? $name : substr($name, 0, $pos);
+            $data['default_lastname'] = $pos === FALSE ? '' : substr($name, $pos + 1);
+            $data['entities'] = $entities;
+            $data['positions'] = $positions;
+            $data['date_error'] = $dateError;
+            $data['flash_partial_view'] = $this->load->view('templates/flash', $data, TRUE);
+            $this->load->view('templates/header', $data);
+            $this->load->view('session/register', $data);
+            $this->load->view('templates/footer');
+            return;
+        }
+
+        $created = $this->users_model->createFromSso($email, [
+            'firstname' => (string) $this->input->post('firstname'),
+            'lastname' => (string) $this->input->post('lastname'),
+            'organization' => (int) $this->input->post('entity'),
+            'position' => (int) $this->input->post('position'),
+            'datehired' => (string) $this->input->post('datehired'),
+        ], (string) $this->session->userdata('language_code'));
+        $this->session->unset_userdata('sso_pending');
+        if ($created) {
+            log_message('error', '{controllers/connection/register} created a user for ' . $email);
+        }
+        if ($this->users_model->checkCredentialsEmail($email) === TRUE) {
+            redirect('home');
+        } else {
+            $this->session->set_flashdata('msg', lang('session_login_flash_bad_credentials'));
+            redirect('session/login');
+        }
+    }
+
+    /**
+     * bricksum: leave the registration without creating a user
+     */
+    public function registerCancel(): void
+    {
+        $this->session->unset_userdata('sso_pending');
+        redirect('session/login');
     }
 
     /**
