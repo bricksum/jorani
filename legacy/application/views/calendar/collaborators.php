@@ -97,6 +97,7 @@
         //Create a calendar and fill it with AJAX events
         $('#calendar').fullCalendar({
             timeFormat: ' ', /*Trick to remove the start time of the event*/
+            aspectRatio: 2.7, /* bricksum: half the default height; still follows the width */
             header: {
                 left: "prev,next today",
                 center: "title",
