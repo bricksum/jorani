@@ -183,7 +183,7 @@ class Polyglot
 //            case 'ky' : return 'kirghiz'; break;
 //            case 'kv' : return 'komi'; break;
 //            case 'kg' : return 'kongo'; break;
-//            case 'ko' : return 'korean'; break;
+            case 'ko' : return 'korean';
 //            case 'ku' : return 'kurdish'; break;
 //            case 'kj' : return 'kwanyama'; break;
 //            case 'la' : return 'latin'; break;
@@ -427,7 +427,7 @@ class Polyglot
 //            case 'kirghiz' : return 'ky'; break;
 //            case 'komi' : return 'kv'; break;
 //            case 'kongo' : return 'kg'; break;
-//            case 'korean' : return 'ko'; break;
+            case 'korean' : return 'ko';
 //            case 'kurdish' : return 'ku'; break;
 //            case 'kwanyama' : return 'kj'; break;
 //            case 'latin' : return 'la'; break;
@@ -674,7 +674,7 @@ class Polyglot
 //            case 'ky' : return 'nativeName'; break;
 //            case 'kv' : return 'коми кыв'; break;
 //            case 'kg' : return 'KiKongo'; break;
-//            case 'ko' : return '한국어'; break;
+            case 'ko' : return '한국어';
 //            case 'ku' : return 'Kurdî'; break;
 //            case 'kj' : return 'nativeName'; break;
 //            case 'la' : return 'latine'; break;
@@ -918,7 +918,7 @@ class Polyglot
 //            case 'nativeName' : return 'ky'; break;
 //            case 'коми кыв' : return 'kv'; break;
 //            case 'KiKongo' : return 'kg'; break;
-//            case '한국어' : return 'ko'; break;
+            case '한국어' : return 'ko';
 //            case 'Kurdî' : return 'ku'; break;
 //            case 'nativeName' : return 'kj'; break;
 //            case 'latine' : return 'la'; break;
