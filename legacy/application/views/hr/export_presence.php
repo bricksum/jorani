@@ -20,7 +20,7 @@ $sheet = $spreadsheet->getActiveSheet();
 
 //Details about the employee
 $employee_name = $employee['firstname'] . ' ' . $employee['lastname'];
-$contract = $this->contracts_model->getContracts($employee['contract']);
+$contract = empty($employee['contract']) ? [] : $this->contracts_model->getContracts($employee['contract']);
 if (!empty($contract)) {
     $contract_name = $contract['name'];
 } else {
@@ -28,7 +28,7 @@ if (!empty($contract)) {
 }
 
 //Compute facts about dates and the selected month
-if ($month == 0)
+if ($month < 1 || $month > 12)
     $month = date('m', strtotime('last month'));
 if ($year == 0)
     $year = date('Y', strtotime('last month'));

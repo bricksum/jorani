@@ -530,7 +530,24 @@ if ( ! is_php('5.4'))
  *  Call the requested method
  * ------------------------------------------------------
  */
-	call_user_func_array(array(&$CI, $method), $params);
+	try
+	{
+		call_user_func_array(array(&$CI, $method), $params);
+	}
+	catch (TypeError $e)
+	{
+		// bricksum: a URL segment that does not fit the method's typed parameter (leaves/edit/abc) is a 404.
+		// Only when PHP refused the call made on the line above (its message names this method and this
+		// file); a TypeError raised inside the method body is rethrown.
+		$frame = $e->getTrace()[0] ?? array();
+		$callee = ($frame['class'] ?? '').'::'.($frame['function'] ?? '').'()';
+		if (($frame['file'] ?? '') !== __FILE__ OR strcasecmp($frame['function'] ?? '', $method) !== 0
+			OR strpos($e->getMessage(), $callee) === FALSE OR strpos($e->getMessage(), ' in '.__FILE__.' on line ') === FALSE)
+		{
+			throw $e;
+		}
+		show_404($RTR->directory.$class.'/'.$method);
+	}
 
 	// Mark a benchmark end point
 	$BM->mark('controller_execution_time_( '.$class.' / '.$method.' )_end');

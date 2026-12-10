@@ -20,9 +20,11 @@ $sheet = $spreadsheet->getActiveSheet();
 
 $sheet->setTitle(mb_strimwidth(lang('reports_export_leaves_title'), 0, 28, "..."));  //Maximum 31 characters allowed in sheet title.
 
-$month = $this->input->get("month") === FALSE ? 0 : $this->input->get("month");
-$year = $this->input->get("year") === FALSE ? 0 : $this->input->get("year");
-$entity = $this->input->get("entity") === FALSE ? 0 : $this->input->get("entity");
+$month = (int) $this->input->get("month"); // bricksum: CI3 returns NULL, not FALSE, for a missing value
+$year = (int) $this->input->get("year");
+$entity = (int) $this->input->get("entity");
+if ($month < 0 || $month > 12) $month = 0;
+if ($year < 1) $year = (int) date('Y');
 $children = filter_var($this->input->get("children"), FILTER_VALIDATE_BOOLEAN);
 $requests = filter_var($this->input->get("requests"), FILTER_VALIDATE_BOOLEAN);
 
@@ -66,12 +68,12 @@ foreach ($users as $user) {
             //Init type columns
             foreach ($types as $type) {
                 if (array_key_exists($type['name'], $leaves_detail)) {
-                    if (!array_key_exists($type['name'], $result[$user->id])) {
+                    if (empty($result[$user->id][$type['name']])) { // bricksum: '' from an earlier month cannot be added to
                         $result[$user->id][$type['name']] = 0;
                     }
                     $result[$user->id][$type['name']] +=
                         $leaves_detail[$type['name']];
-                } else {
+                } elseif (!isset($result[$user->id][$type['name']])) { // bricksum: keep the earlier months
                     $result[$user->id][$type['name']] = '';
                 }
             }

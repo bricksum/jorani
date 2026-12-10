@@ -76,7 +76,7 @@ class LeaveTypes extends CI_Controller
             $this->load->view('leavetypes/create', $data);
         } else {
             $deduct = ($this->input->post('deduct_days_off') == 'on') ? TRUE : FALSE;
-            $acronym = $this->input->post('acronym', true);
+            $acronym = $this->input->post('acronym', true) ?? '';
             $name = $this->input->post('name', true);
             $this->types_model->setTypes($name, $deduct, $acronym);
             $this->session->set_flashdata('msg', lang('leavetypes_popup_create_flash_msg'));

@@ -56,8 +56,11 @@ class Contracts_model extends CI_Model
      * @param int $contractId Unique identifier of a contract
      * @return string name of the contract
      */
-    public function getName(int $contractId): string
+    public function getName(?int $contractId): string
     {
+        if (empty($contractId)) { // bricksum: a user without a contract (getContracts(0) is the list)
+            return '';
+        }
         $record = $this->getContracts($contractId);
         if (!empty($record)) {
             return $record['name'];
@@ -276,7 +279,7 @@ class Contracts_model extends CI_Model
         //What is the default type ?
         //First of all, we need infos about the user (namely its contract)
         $user = $this->users_model->getUsers($userId);
-        $contract = $this->getContracts($user['contract']);
+        $contract = empty($user['contract']) ? [] : $this->getContracts($user['contract']); // bricksum: a user without a contract
         //If a default leave type is set on the contract, it overwrites what is set in config file
         $defaultType = $this->config->item('default_leave_type');
         $defaultType = (($defaultType == FALSE) || (is_null($this->config->item('default_leave_type')))) ? 0 : $defaultType;
@@ -291,14 +294,14 @@ class Contracts_model extends CI_Model
         //Build the list of types
         $types = $this->types_model->getTypesAsArray();
         //Compute the credit of entitlment for the default leave type
-        if (is_null($leaveType)) {
+        if (is_null($leaveType) || !isset($types[$leaveType])) { // bricksum: or its type was deleted
             $credit = $this->leaves_model->getLeavesTypeBalanceForEmployee($userId, $types[$defaultType]);
         } else {
             $credit = $this->leaves_model->getLeavesTypeBalanceForEmployee($userId, $types[$leaveType]);
         }
 
         //Filter this array by removing the excluded types
-        $excludedTypes = $this->contracts_model->getListOfExcludedTypes($user['contract']);
+        $excludedTypes = empty($user['contract']) ? [] : $this->contracts_model->getListOfExcludedTypes($user['contract']);
         $types = array_diff($types, $excludedTypes);
 
         //Let's return an anonymous object containing all these details

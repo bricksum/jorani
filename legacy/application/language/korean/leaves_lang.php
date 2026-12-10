@@ -67,6 +67,7 @@ $lang['leaves_create_button_create'] = '휴가 신청';
 $lang['leaves_create_button_cancel'] = '취소';
 $lang['leaves_create_flash_msg_success'] = '휴가 신청이 생성되었습니다.';
 $lang['leaves_create_flash_msg_error'] = '휴가 신청이 생성 또는 수정되었지만, 지정된 매니저가 없습니다.';
+$lang['leaves_flash_msg_end_before_start'] = '종료일은 시작일과 같거나 그 이후여야 합니다.';
 
 $lang['leaves_flash_spn_list_days_off'] = '기간 내 휴무일 %s일';
 $lang['leaves_flash_msg_overlap_dayoff'] = '휴가 신청 기간이 휴무일과 겹칩니다.';

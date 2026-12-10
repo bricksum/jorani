@@ -52,7 +52,7 @@ class Positions_model extends CI_Model
      */
     public function getName(?int $id): string
     {
-        if ($id === null) {
+        if (empty($id)) { // bricksum: 0 is what deletePosition used to leave behind, and getPositions(0) is the list
             return '';
         }
         $record = $this->getPositions($id);
@@ -80,7 +80,7 @@ class Positions_model extends CI_Model
 
     /**
      * Delete a position from the database
-     * Cascade update all users having this position (filled with 0)
+     * Cascade update all users having this position (filled with NULL)
      * @param int $id identifier of the position record
      * @return bool TRUE if the operation was successful, FALSE otherwise
      */
@@ -88,7 +88,7 @@ class Positions_model extends CI_Model
     {
         $delete = $this->db->delete('positions', ['id' => $id]);
         $this->db->where('position', $id);
-        $update = $this->db->update('users', ['position' => 0]);
+        $update = $this->db->update('users', ['position' => NULL]); // bricksum: NULL means no position everywhere else
         return $delete && $update;
     }
 

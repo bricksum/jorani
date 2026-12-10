@@ -300,7 +300,7 @@ class Contracts extends CI_Controller
             $timestamp = $this->input->post('timestamp', TRUE);
             $type = $this->input->post('type', TRUE);
             $title = $this->input->post('title', TRUE);
-            if (isset($contract) && isset($timestamp) && isset($type) && isset($title)) {
+            if (is_numeric($contract) && is_numeric($timestamp) && is_numeric($type) && isset($title)) { // bricksum: the page can send NaN
                 $this->load->model('dayoffs_model');
                 $this->output->set_content_type('text/plain');
                 if ($type == 0) {
@@ -352,7 +352,7 @@ class Contracts extends CI_Controller
                 }
                 $list = rtrim($list, ",");
                 $contract = $this->input->post('contract', TRUE);
-                $title = sanitize($this->input->post('title', TRUE));
+                $title = sanitize($this->input->post('title', TRUE) ?? '');
                 $this->load->model('dayoffs_model');
                 $this->dayoffs_model->deleteListOfDaysOff($contract, $list);
                 if ($type != 0) {
@@ -406,6 +406,10 @@ class Contracts extends CI_Controller
         header("Content-Type: application/json");
         $start = $this->input->get('start', TRUE);
         $end = $this->input->get('end', TRUE);
+        if (empty($start) || empty($end)) { // bricksum: no period, no day off
+            echo '[]';
+            return;
+        }
         $this->load->model('dayoffs_model');
         if ($id == 0) {
             $id = $this->user_id;
@@ -422,8 +426,16 @@ class Contracts extends CI_Controller
         header("Content-Type: application/json");
         $start = $this->input->get('start', TRUE);
         $end = $this->input->get('end', TRUE);
+        if (empty($start) || empty($end)) { // bricksum: no period, no day off
+            echo '[]';
+            return;
+        }
         $entity = $this->input->get('entity', TRUE);
         $children = filter_var($this->input->get('children', TRUE), FILTER_VALIDATE_BOOLEAN);
+        if (!is_numeric($entity)) { // bricksum: no entity, no day off
+            echo '[]';
+            return;
+        }
         $this->load->model('dayoffs_model');
         echo $this->dayoffs_model->allDayoffs($start, $end, $entity, $children);
     }
@@ -437,7 +449,15 @@ class Contracts extends CI_Controller
         header("Content-Type: application/json");
         $start = $this->input->get('start', TRUE);
         $end = $this->input->get('end', TRUE);
+        if (empty($start) || empty($end)) { // bricksum: no period, no day off
+            echo '[]';
+            return;
+        }
         $list = $this->input->get('entity', TRUE);
+        if (!is_numeric($list)) { // bricksum: no list, no day off
+            echo '[]';
+            return;
+        }
         $this->load->model('dayoffs_model');
         echo $this->dayoffs_model->allDayoffsForList($start, $end, $list);
     }

@@ -89,7 +89,7 @@ class Requests extends CI_Controller
         $this->load->model('users_model');
         $this->load->model('delegations_model');
         $leave = $this->leaves_model->getLeaves($id);
-        if (empty($leave)) {
+        if (empty($leave['employee'])) { // bricksum: getLeaves(0) is the list of all leaves
             redirect('notfound');
         }
         $employee = $this->users_model->getUsers($leave['employee']);
@@ -120,13 +120,13 @@ class Requests extends CI_Controller
         $this->load->model('users_model');
         $this->load->model('delegations_model');
         $leave = $this->leaves_model->getLeaves($id);
-        if (empty($leave)) {
+        if (empty($leave['employee'])) { // bricksum: getLeaves(0) is the list of all leaves
             redirect('notfound');
         }
         $employee = $this->users_model->getUsers($leave['employee']);
         $is_delegate = $this->delegations_model->isDelegateOfManager($this->user_id, $employee['manager']);
         if (($this->user_id == $employee['manager']) || ($this->is_hr) || ($is_delegate)) {
-            if (isset($_POST['comment'])) {
+            if (isset($_POST['comment']) && is_string($_POST['comment'])) {
                 $this->leaves_model->switchStatusAndComment($id, LMS_REJECTED, $_POST['comment']);
             } else {
                 $this->leaves_model->switchStatus($id, LMS_REJECTED);
@@ -155,7 +155,7 @@ class Requests extends CI_Controller
         $this->load->model('users_model');
         $this->load->model('delegations_model');
         $leave = $this->leaves_model->getLeaves($id);
-        if (empty($leave)) {
+        if (empty($leave['employee'])) { // bricksum: getLeaves(0) is the list of all leaves
             redirect('notfound');
         }
         $employee = $this->users_model->getUsers($leave['employee']);
@@ -186,14 +186,14 @@ class Requests extends CI_Controller
         $this->load->model('users_model');
         $this->load->model('delegations_model');
         $leave = $this->leaves_model->getLeaves($id);
-        if (empty($leave)) {
+        if (empty($leave['employee'])) { // bricksum: getLeaves(0) is the list of all leaves
             redirect('notfound');
         }
         $employee = $this->users_model->getUsers($leave['employee']);
         $is_delegate = $this->delegations_model->isDelegateOfManager($this->user_id, $employee['manager']);
         if (($this->user_id == $employee['manager']) || ($this->is_hr) || ($is_delegate)) {
             //$this->leaves_model->switchStatus($id, LMS_ACCEPTED);
-            if (isset($_POST['comment'])) {
+            if (isset($_POST['comment']) && is_string($_POST['comment'])) {
                 $this->leaves_model->switchStatusAndComment($id, LMS_ACCEPTED, $_POST['comment']);
             } else {
                 $this->leaves_model->switchStatus($id, LMS_ACCEPTED);
@@ -271,7 +271,7 @@ class Requests extends CI_Controller
         if (($this->user_id != $manager) && ($this->is_hr == FALSE)) {
             $this->output->set_header("HTTP/1.1 403 Forbidden");
         } else {
-            if (isset($manager) && isset($delegation)) {
+            if (isset($manager) && is_numeric($delegation)) {
                 $this->output->set_content_type('text/plain');
                 $this->load->model('delegations_model');
                 $this->delegations_model->deleteDelegation($delegation);
@@ -292,7 +292,7 @@ class Requests extends CI_Controller
         if (($this->user_id != $manager) && ($this->is_hr === FALSE)) {
             $this->output->set_header("HTTP/1.1 403 Forbidden");
         } else {
-            if (isset($manager) && isset($delegate)) {
+            if (is_numeric($manager) && is_numeric($delegate)) {
                 $this->output->set_content_type('text/plain');
                 $this->load->model('delegations_model');
                 if (!$this->delegations_model->isDelegateOfManager($delegate, $manager)) {
@@ -316,6 +316,9 @@ class Requests extends CI_Controller
         $this->lang->load('hr', $this->language);
         $this->load->model('users_model');
         $employee = $this->users_model->getUsers($id);
+        if (empty($employee)) {
+            redirect('notfound');
+        }
         if (($this->user_id != $employee['manager']) && ($this->is_hr === FALSE)) {
             log_message('error', 'User #' . $this->user_id . ' illegally tried to access to collaborators/leave/create  #' . $id);
             $this->session->set_flashdata('msg', lang('requests_summary_flash_msg_forbidden'));
@@ -337,7 +340,7 @@ class Requests extends CI_Controller
             $this->form_validation->set_rules('duration', lang('hr_leaves_create_field_duration'), 'required|strip_tags');
             $this->form_validation->set_rules('type', lang('hr_leaves_create_field_type'), 'required|strip_tags');
             $this->form_validation->set_rules('cause', lang('hr_leaves_create_field_cause'), 'strip_tags');
-            $this->form_validation->set_rules('status', lang('hr_leaves_create_field_status'), 'required|strip_tags');
+            $this->form_validation->set_rules('status', lang('hr_leaves_create_field_status'), 'required|strip_tags|is_natural');
 
             $data['credit'] = 0;
             $default_type = $this->config->item('default_leave_type');

@@ -113,11 +113,11 @@ class Reports extends CI_Controller
         $this->lang->load('global', $this->language);
 
         $refDate = date("Y-m-d");
-        if (isset($_GET['refDate']) && $_GET['refDate'] != NULL) {
-            $refDate = date("Y-m-d", $_GET['refDate']);
+        if (is_numeric($_GET['refDate'] ?? NULL)) { // bricksum: the page sends NaN for an empty date
+            $refDate = date("Y-m-d", (int) $_GET['refDate']);
         }
-        $include_children = filter_var($_GET['children'], FILTER_VALIDATE_BOOLEAN);
-        $users = $this->organization_model->allEmployees($_GET['entity'], $include_children);
+        $include_children = filter_var($_GET['children'] ?? FALSE, FILTER_VALIDATE_BOOLEAN);
+        $users = $this->organization_model->allEmployees((int) ($_GET['entity'] ?? 0), $include_children);
         foreach ($users as $user) {
             $result[$user->id]['identifier'] = $user->identifier;
             $result[$user->id]['firstname'] = $user->firstname;
@@ -202,10 +202,10 @@ class Reports extends CI_Controller
         $this->load->model('types_model');
         $this->load->model('organization_model');
         $data['refDate'] = date("Y-m-d");
-        if (isset($_GET['refDate']) && $_GET['refDate'] != NULL) {
-            $data['refDate'] = date("Y-m-d", $_GET['refDate']);
+        if (is_numeric($_GET['refDate'] ?? NULL)) { // bricksum: the page sends NaN for an empty date
+            $data['refDate'] = date("Y-m-d", (int) $_GET['refDate']);
         }
-        $data['include_children'] = filter_var($_GET['children'], FILTER_VALIDATE_BOOLEAN);
+        $data['include_children'] = filter_var($_GET['children'] ?? FALSE, FILTER_VALIDATE_BOOLEAN);
         $this->load->view('reports/balance/export', $data);
     }
 
@@ -235,9 +235,11 @@ class Reports extends CI_Controller
         $this->auth->checkIfOperationIsAllowed('native_report_leaves');
         $this->lang->load('leaves', $this->language);
 
-        $month = $this->input->get("month") === FALSE ? 0 : $this->input->get("month");
-        $year = $this->input->get("year") === FALSE ? 0 : $this->input->get("year");
-        $entity = $this->input->get("entity") === FALSE ? 0 : $this->input->get("entity");
+        $month = (int) $this->input->get("month"); // bricksum: CI3 returns NULL, not FALSE, for a missing value
+        $year = (int) $this->input->get("year");
+        $entity = (int) $this->input->get("entity");
+    if ($month < 0 || $month > 12) $month = 0;
+    if ($year < 1) $year = (int) date('Y');
         $children = filter_var($this->input->get("children"), FILTER_VALIDATE_BOOLEAN);
         $requests = filter_var($this->input->get("requests"), FILTER_VALIDATE_BOOLEAN);
 
@@ -290,12 +292,12 @@ class Reports extends CI_Controller
                     //Init type columns
                     foreach ($types as $type) {
                         if (array_key_exists($type['name'], $leaves_detail)) {
-                            if (!array_key_exists($type['name'], $result[$user->id])) {
+                            if (empty($result[$user->id][$type['name']])) { // bricksum: '' from an earlier month cannot be added to
                                 $result[$user->id][$type['name']] = 0;
                             }
                             $result[$user->id][$type['name']] +=
                                 $leaves_detail[$type['name']];
-                        } else {
+                        } elseif (!isset($result[$user->id][$type['name']])) { // bricksum: keep the earlier months
                             $result[$user->id][$type['name']] = '';
                         }
                     }
@@ -407,10 +409,10 @@ class Reports extends CI_Controller
         $this->load->model('types_model');
         $this->load->model('dayoffs_model');
         $data['refDate'] = date("Y-m-d");
-        if (isset($_GET['refDate']) && $_GET['refDate'] != NULL) {
-            $data['refDate'] = date("Y-m-d", $_GET['refDate']);
+        if (is_numeric($_GET['refDate'] ?? NULL)) { // bricksum: the page sends NaN for an empty date
+            $data['refDate'] = date("Y-m-d", (int) $_GET['refDate']);
         }
-        $data['include_children'] = filter_var($_GET['children'], FILTER_VALIDATE_BOOLEAN);
+        $data['include_children'] = filter_var($_GET['children'] ?? FALSE, FILTER_VALIDATE_BOOLEAN);
         $this->load->view('reports/leaves/export', $data);
     }
 }

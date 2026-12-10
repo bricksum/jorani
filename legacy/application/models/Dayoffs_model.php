@@ -162,8 +162,11 @@ class Dayoffs_model extends CI_Model
      * @param string $endDate end date
      * @return int number of days off in the range
      */
-    public function lengthDaysOffBetweenDates(int $contractId, string $startDate, string $endDate): int
+    public function lengthDaysOffBetweenDates(?int $contractId, string $startDate, string $endDate): int
     {
+        if (is_null($contractId)) { // bricksum: a user without a contract
+            return 0;
+        }
         //TODO: check if $startDate and $endDate are valid dates
         $this->db->select('sum(CASE `type` WHEN 1 THEN 1 WHEN 2 THEN 0.5 WHEN 3 THEN 0.5 END) as days');
         $this->db->where('contract', $contractId);

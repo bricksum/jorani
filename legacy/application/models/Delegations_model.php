@@ -48,8 +48,11 @@ class Delegations_model extends CI_Model
      * @param int $managerId id of a manager
      * @return bool is delegate
      */
-    public function isDelegateOfManager(int $employeeId, int $managerId): bool
+    public function isDelegateOfManager(int $employeeId, ?int $managerId): bool
     {
+        if (is_null($managerId)) { // bricksum: an employee without a manager
+            return FALSE;
+        }
         $this->db->from('delegations');
         $this->db->where('delegate_id', $employeeId);
         $this->db->where('manager_id', $managerId);

@@ -32,14 +32,14 @@ class Organization_model extends CI_Model
      * @param int $employeeId User identifier
      * @return object department details
      */
-    public function getDepartment(int $employeeId): object
+    public function getDepartment(int $employeeId): ?object
     {
         $this->db->select('organization.*');
         $this->db->from('organization');
         $this->db->join('users', 'users.organization = organization.id');
         $this->db->where('users.id', $employeeId);
         $query = $this->db->get();
-        return $query->result()[0];
+        return $query->row(); // bricksum: NULL for a user without a department
     }
 
     /**
@@ -250,7 +250,7 @@ class Organization_model extends CI_Model
      * @param int $entityId identifier of the entity
      * @return bool result of the query
      */
-    public function setSupervisor(int $employeeId, int $entityId): bool
+    public function setSupervisor(?int $employeeId, int $entityId): bool
     {
         $this->db->where('id', $entityId);
         return $this->db->update('organization', ['supervisor' => $employeeId]);
@@ -261,8 +261,11 @@ class Organization_model extends CI_Model
      * @param int $entityId identifier of the entity
      * @return ?object DB record containing user data of supervisor
      */
-    public function getSupervisor(int $entityId): ?object
+    public function getSupervisor(?int $entityId): ?object
     {
+        if (is_null($entityId)) { // bricksum: a user without a department
+            return NULL;
+        }
         $this->db->select('users.id, CONCAT(users.firstname, \' \', users.lastname) as username, email', FALSE);
         $this->db->from('organization');
         $this->db->join('users', 'users.id = organization.supervisor');

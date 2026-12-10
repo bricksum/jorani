@@ -101,6 +101,10 @@ class Organization extends CI_Controller
             $this->output->set_header("HTTP/1.1 403 Forbidden");
         } else {
             $id = $this->input->get('id', TRUE);
+            if (!is_numeric($id) || is_null($this->input->get('text', TRUE))) { // bricksum: missing or non-numeric values
+                $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
+                return;
+            }
             $text = sanitize($this->input->get('text', TRUE));
             $this->load->model('organization_model');
             $this->organization_model->rename($id, $text);
@@ -119,6 +123,10 @@ class Organization extends CI_Controller
             $this->output->set_header("HTTP/1.1 403 Forbidden");
         } else {
             $id = $this->input->get('id', TRUE);
+            if (!is_numeric($id) || is_null($this->input->get('text', TRUE))) { // bricksum: missing or non-numeric values
+                $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
+                return;
+            }
             $text = sanitize($this->input->get('text', TRUE));
             $this->load->model('organization_model');
             $this->organization_model->create($id, $text);
@@ -138,6 +146,10 @@ class Organization extends CI_Controller
         } else {
             $id = $this->input->get('id', TRUE);
             $parent = $this->input->get('parent', TRUE);
+            if (!is_numeric($id) || !is_numeric($parent)) { // bricksum: missing or non-numeric values
+                $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
+                return;
+            }
             $this->load->model('organization_model');
             $this->organization_model->move($id, $parent);
         }
@@ -156,6 +168,10 @@ class Organization extends CI_Controller
         } else {
             $id = $this->input->get('id', TRUE);
             $parent = $this->input->get('parent', TRUE);
+            if (!is_numeric($id) || !is_numeric($parent)) { // bricksum: missing or non-numeric values
+                $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
+                return;
+            }
             $this->load->model('organization_model');
             $this->organization_model->copy($id, $parent);
         }
@@ -168,7 +184,11 @@ class Organization extends CI_Controller
     public function employees(): void
     {
         setUserContext($this);
-        $id = $this->input->get('id', TRUE);
+        $id = explode(':', $this->input->get('id', TRUE) ?? '')[0]; // bricksum: a multi-select joins the ids with ':'
+        if (!is_numeric($id)) {
+            $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
+            return;
+        }
         $this->load->model('organization_model');
         $employees = $this->organization_model->employees($id);
 
@@ -205,6 +225,10 @@ class Organization extends CI_Controller
         } else {
             $id = $this->input->get('user', TRUE);
             $entity = $this->input->get('entity', TRUE);
+            if (!is_numeric($id) || !is_numeric($entity)) { // bricksum: missing or non-numeric values
+                $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
+                return;
+            }
             $this->load->model('organization_model');
             echo json_encode($this->organization_model->attachEmployee($id, $entity));
         }
@@ -222,6 +246,10 @@ class Organization extends CI_Controller
             $this->output->set_header("HTTP/1.1 403 Forbidden");
         } else {
             $id = $this->input->get('user', TRUE);
+            if (!is_numeric($id)) { // bricksum: missing or non-numeric values
+                $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
+                return;
+            }
             $this->load->model('organization_model');
             echo json_encode($this->organization_model->detachEmployee($id));
         }
@@ -239,6 +267,10 @@ class Organization extends CI_Controller
             $this->output->set_header("HTTP/1.1 403 Forbidden");
         } else {
             $entity = $this->input->get('entity', TRUE);
+            if (!is_numeric($entity)) { // bricksum: missing or non-numeric values
+                $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
+                return;
+            }
             $this->load->model('organization_model');
             echo json_encode($this->organization_model->delete($entity));
         }
@@ -290,7 +322,7 @@ class Organization extends CI_Controller
         header("Content-Type: application/json");
         setUserContext($this);
         $entity = $this->input->get('entity', TRUE);
-        if (isset($entity)) {
+        if (is_numeric($entity)) {
             $this->load->model('organization_model');
             echo json_encode($this->organization_model->getSupervisor($entity));
         } else {
@@ -315,6 +347,10 @@ class Organization extends CI_Controller
                 $id = $this->input->get('user', TRUE);
             }
             $entity = $this->input->get('entity', TRUE);
+            if (!is_numeric($entity) || !(is_null($id) || is_numeric($id))) { // bricksum: missing or non-numeric values
+                $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
+                return;
+            }
             $this->load->model('organization_model');
             echo json_encode($this->organization_model->setSupervisor($id, $entity));
         }
@@ -345,6 +381,10 @@ class Organization extends CI_Controller
         if ($this->auth->isAllowed('organization_lists_index') == FALSE) {
             $this->output->set_header("HTTP/1.1 403 Forbidden");
         } else {
+            if (is_null($this->input->post('name'))) { // bricksum: missing or non-numeric values
+                $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
+                return;
+            }
             $this->load->model('lists_model');
             $id = (int) $this->lists_model->setLists($this->user_id, $this->input->post('name'));
             echo json_encode($id);
@@ -363,6 +403,10 @@ class Organization extends CI_Controller
         if ($this->auth->isAllowed('organization_lists_index') == FALSE) {
             $this->output->set_header("HTTP/1.1 403 Forbidden");
         } else {
+            if (!is_numeric($this->input->post('id')) || is_null($this->input->post('name'))) { // bricksum: missing or non-numeric values
+                $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
+                return;
+            }
             $this->load->model('lists_model');
             $this->lists_model->updateLists($this->input->post('id'), $this->input->post('name'));
             echo json_encode("");
@@ -381,6 +425,10 @@ class Organization extends CI_Controller
         if ($this->auth->isAllowed('organization_lists_index') == FALSE) {
             $this->output->set_header("HTTP/1.1 403 Forbidden");
         } else {
+            if (!is_numeric($this->input->post('id'))) { // bricksum: missing or non-numeric values
+                $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
+                return;
+            }
             $this->load->model('lists_model');
             $id = (int) $this->lists_model->deleteList($this->input->post('id'));
             echo json_encode("");
@@ -398,6 +446,10 @@ class Organization extends CI_Controller
         if ($this->auth->isAllowed('organization_lists_index') == FALSE) {
             $this->output->set_header("HTTP/1.1 403 Forbidden");
         } else {
+            if (!is_numeric($this->input->get('list'))) { // bricksum: missing or non-numeric values
+                $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
+                return;
+            }
             $this->load->model('lists_model');
             $obj = new stdClass;
             $employees = $this->lists_model->getListOfEmployees($this->input->get('list'));
@@ -431,7 +483,11 @@ class Organization extends CI_Controller
         } else {
             $this->load->model('lists_model');
             $listId = $this->input->post('list');
-            $employees = json_decode($this->input->post('employees'));
+            $employees = json_decode($this->input->post('employees') ?? '');
+            if (!is_numeric($listId) || !is_array($employees) || $employees != array_filter($employees, 'is_numeric')) { // bricksum: bad JSON
+                $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
+                return;
+            }
             $this->lists_model->addEmployees($listId, $employees);
             echo json_encode("");
         }
@@ -449,7 +505,11 @@ class Organization extends CI_Controller
         } else {
             $this->load->model('lists_model');
             $listId = $this->input->post('id');
-            $employees = json_decode($this->input->post('employees'));
+            $employees = json_decode($this->input->post('employees') ?? '');
+            if (!is_numeric($listId) || !is_array($employees)) { // bricksum: bad JSON
+                $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
+                return;
+            }
             $this->lists_model->removeEmployees($listId, $employees);
             echo json_encode("");
         }
@@ -467,7 +527,11 @@ class Organization extends CI_Controller
         } else {
             $this->load->model('lists_model');
             $listId = $this->input->post('id');
-            $mooves = json_decode($this->input->post('moves'));
+            $mooves = json_decode($this->input->post('moves') ?? '');
+            if (!is_numeric($listId) || !is_array($mooves)) { // bricksum: bad JSON
+                $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
+                return;
+            }
             $this->lists_model->reorderListEmployees($listId, $mooves);
             echo json_encode("");
         }
@@ -485,6 +549,10 @@ class Organization extends CI_Controller
         } else {
             $this->load->model('lists_model');
             $listId = $this->input->post('id');
+            if (!is_numeric($listId)) { // bricksum: missing or non-numeric values
+                $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
+                return;
+            }
             $this->lists_model->getName($listId);
             $list = new stdClass();
             $list->id = $listId;

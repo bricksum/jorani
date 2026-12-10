@@ -349,4 +349,5 @@ $route['api/authorization/userinfo'] = 'authorization/userinfo';
 //Default controllers
 $route['default_controller'] = 'leaves';
 $route['404_override'] = 'pages/notfound';
+$route['notfound'] = 'pages/notfound'; // bricksum: (:any) below sent it to pages/view, which redirected to notfound forever
 $route['(:any)'] = 'pages/view/$1';

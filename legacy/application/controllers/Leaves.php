@@ -85,6 +85,9 @@ class Leaves extends CI_Controller
         $this->load->model('delegations_model');
         $this->lang->load('datatable', $this->language);
         $data['leave'] = $this->leaves_model->getLeaves($id);
+        if (empty($data['leave']['employee'])) { // bricksum: getLeaves(0) is the list of all leaves
+            redirect('notfound');
+        }
         $user = $this->users_model->getUsers($data['leave']['employee']);
         if (empty($user['email'])) {
             $can_view = TRUE;
@@ -121,7 +124,8 @@ class Leaves extends CI_Controller
         $this->auth->checkIfOperationIsAllowed('counters_leaves');
         $data = getUserContext($this);
         $this->lang->load('datatable', $this->language);
-        if ($refDate != NULL) {
+        $d = DateTime::createFromFormat('Y-m-d', (string) $refDate);
+        if ($d && $d->format('Y-m-d') === $refDate) { // bricksum: anything but a valid date means today
             $data['isDefault'] = 0;
         } else {
             $refDate = date("Y-m-d");
@@ -220,6 +224,9 @@ class Leaves extends CI_Controller
     {
         $this->auth->checkIfOperationIsAllowed('view_leaves');
         $data = getUserContext($this);
+        if (empty($this->leaves_model->getLeaveWithComments($id))) {
+            redirect('notfound');
+        }
         $oldComment = $this->leaves_model->getCommentsLeave($id);
         $newComment = new stdClass;
         $newComment->type = "comment";
@@ -258,7 +265,9 @@ class Leaves extends CI_Controller
 
         $this->form_validation->set_rules('startdate', lang('leaves_create_field_start'), 'required|strip_tags');
         $this->form_validation->set_rules('startdatetype', 'Start Date type', 'required|strip_tags');
-        $this->form_validation->set_rules('enddate', lang('leaves_create_field_end'), 'required|strip_tags');
+        $this->form_validation->set_rules('enddate', lang('leaves_create_field_end'), ['required', 'strip_tags',
+            ['end_after_start', fn($end) => $end >= $this->input->post('startdate')]]); // bricksum: the model throws otherwise
+        $this->form_validation->set_message('end_after_start', lang('leaves_flash_msg_end_before_start'));
         $this->form_validation->set_rules('enddatetype', 'End Date type', 'required|strip_tags');
         $this->form_validation->set_rules('duration', lang('leaves_create_field_duration'), 'required|strip_tags');
         $this->form_validation->set_rules('type', lang('leaves_create_field_type'), 'required|strip_tags');
@@ -442,7 +451,9 @@ class Leaves extends CI_Controller
         $this->load->library('form_validation');
         $this->form_validation->set_rules('startdate', lang('leaves_edit_field_start'), 'required|strip_tags');
         $this->form_validation->set_rules('startdatetype', 'Start Date type', 'required|strip_tags');
-        $this->form_validation->set_rules('enddate', lang('leaves_edit_field_end'), 'required|strip_tags');
+        $this->form_validation->set_rules('enddate', lang('leaves_edit_field_end'), ['required', 'strip_tags',
+            ['end_after_start', fn($end) => $end >= $this->input->post('startdate')]]); // bricksum: the model throws otherwise
+        $this->form_validation->set_message('end_after_start', lang('leaves_flash_msg_end_before_start'));
         $this->form_validation->set_rules('enddatetype', 'End Date type', 'required|strip_tags');
         $this->form_validation->set_rules('duration', lang('leaves_edit_field_duration'), 'required|strip_tags');
         $this->form_validation->set_rules('type', lang('leaves_edit_field_type'), 'required|strip_tags');
@@ -610,7 +621,7 @@ class Leaves extends CI_Controller
      * change a the status of a planned request to  requested
      * @param int $id id of the leave
      */
-    public function requestLeave($id): void
+    public function requestLeave(int $id): void
     {
         $leave = $this->leaves_model->getLeaves($id);
         if (empty($leave)) {
@@ -644,6 +655,9 @@ class Leaves extends CI_Controller
         $this->auth->checkIfOperationIsAllowed('create_leaves');
         $data = getUserContext($this);
         $leave = $this->leaves_model->getLeaves($id);
+        if (empty($leave['employee'])) {
+            redirect('notfound');
+        }
         switch ($leave['status']) {
             case LMS_REQUESTED: //Requested
                 $this->sendMailOnLeaveRequestCreation($id, TRUE);
@@ -673,7 +687,7 @@ class Leaves extends CI_Controller
         //We load everything from DB as the LR can be edited from HR/Employees
         $leave = $this->leaves_model->getLeaves($id);
         $user = $this->users_model->getUsers($leave['employee']);
-        $manager = $this->users_model->getUsers($user['manager']);
+        $manager = is_null($user['manager']) ? [] : $this->users_model->getUsers($user['manager']); // bricksum: no manager, no e-mail
         if (empty($manager['email'])) {
             $this->session->set_flashdata('msg', lang('leaves_create_flash_msg_error'));
         } else {
@@ -726,7 +740,7 @@ class Leaves extends CI_Controller
         //We load everything from DB as the LR can be edited from HR/Employees
         $leave = $this->leaves_model->getLeaves($id);
         $user = $this->users_model->getUsers($leave['employee']);
-        $manager = $this->users_model->getUsers($user['manager']);
+        $manager = is_null($user['manager']) ? [] : $this->users_model->getUsers($user['manager']); // bricksum: no manager, no e-mail
         if (empty($manager['email'])) {
             //TODO: create specific error message when the employee has no manager
             $this->session->set_flashdata('msg', lang('leaves_cancel_flash_msg_error'));
@@ -766,7 +780,7 @@ class Leaves extends CI_Controller
         //We load everything from DB as the LR can be edited from HR/Employees
         $leave = $this->leaves_model->getLeaves($id);
         $user = $this->users_model->getUsers($leave['employee']);
-        $manager = $this->users_model->getUsers($user['manager']);
+        $manager = is_null($user['manager']) ? [] : $this->users_model->getUsers($user['manager']); // bricksum: no manager, no e-mail
         if (empty($manager['email'])) {
             $this->session->set_flashdata('msg', lang('leaves_cancel_flash_msg_error'));
         } else {
@@ -995,8 +1009,8 @@ class Leaves extends CI_Controller
     public function individual(int $id = 0): void
     {
         header("Content-Type: application/json");
-        $start = $this->input->get('start', TRUE);
-        $end = $this->input->get('end', TRUE);
+        $start = $this->input->get('start', TRUE) ?? '';
+        $end = $this->input->get('end', TRUE) ?? '';
         if ($id == 0)
             $id = $this->session->userdata('id');
         echo $this->leaves_model->individual($id, $start, $end);
@@ -1008,8 +1022,12 @@ class Leaves extends CI_Controller
     public function workmates(): void
     {
         header("Content-Type: application/json");
-        $start = $this->input->get('start', TRUE);
-        $end = $this->input->get('end', TRUE);
+        $start = $this->input->get('start', TRUE) ?? '';
+        $end = $this->input->get('end', TRUE) ?? '';
+        if (is_null($this->session->userdata('manager'))) { // bricksum: no manager, no workmates
+            echo '[]';
+            return;
+        }
         echo $this->leaves_model->workmates($this->session->userdata('manager'), $start, $end);
     }
 
@@ -1019,8 +1037,8 @@ class Leaves extends CI_Controller
     public function collaborators(): void
     {
         header("Content-Type: application/json");
-        $start = $this->input->get('start', TRUE);
-        $end = $this->input->get('end', TRUE);
+        $start = $this->input->get('start', TRUE) ?? '';
+        $end = $this->input->get('end', TRUE) ?? '';
         echo $this->leaves_model->collaborators($this->user_id, $start, $end);
     }
 
@@ -1031,8 +1049,8 @@ class Leaves extends CI_Controller
     public function organization(int $entityId): void
     {
         header("Content-Type: application/json");
-        $start = $this->input->get('start', TRUE);
-        $end = $this->input->get('end', TRUE);
+        $start = $this->input->get('start', TRUE) ?? '';
+        $end = $this->input->get('end', TRUE) ?? '';
         $children = filter_var($this->input->get('children', TRUE), FILTER_VALIDATE_BOOLEAN);
         $statuses = $this->input->get('statuses');
         echo $this->leaves_model->department($entityId, $start, $end, $children, $statuses);
@@ -1045,8 +1063,8 @@ class Leaves extends CI_Controller
     public function listEvents(int $listId): void
     {
         header("Content-Type: application/json");
-        $start = $this->input->get('start', TRUE);
-        $end = $this->input->get('end', TRUE);
+        $start = $this->input->get('start', TRUE) ?? '';
+        $end = $this->input->get('end', TRUE) ?? '';
         $statuses = $this->input->get('statuses');
         echo $this->leaves_model->getListRequest($listId, $start, $end, $statuses);
     }
@@ -1059,8 +1077,12 @@ class Leaves extends CI_Controller
         header("Content-Type: application/json");
         $this->load->model('organization_model');
         $department = $this->organization_model->getDepartment($this->user_id);
-        $start = $this->input->get('start', TRUE);
-        $end = $this->input->get('end', TRUE);
+        if (is_null($department)) { // bricksum: a user without a department
+            echo '[]';
+            return;
+        }
+        $start = $this->input->get('start', TRUE) ?? '';
+        $end = $this->input->get('end', TRUE) ?? '';
         echo $this->leaves_model->department($department->id, $start, $end);
     }
 
@@ -1084,14 +1106,18 @@ class Leaves extends CI_Controller
         $d = DateTime::createFromFormat('Y-m-d', $date);
         $enddate = ($d && $d->format('Y-m-d') === $date) ? $date : '1970-01-01';
         $enddate = preg_replace("([^0-9-])", "", $enddate);
-        $startdatetype = $this->input->post('startdatetype', TRUE);     //Mandatory field checked by frontend
-        $enddatetype = $this->input->post('enddatetype', TRUE);       //Mandatory field checked by frontend
+        $startdatetype = $this->input->post('startdatetype', TRUE) ?? '';     //Mandatory field checked by frontend
+        $enddatetype = $this->input->post('enddatetype', TRUE) ?? '';       //Mandatory field checked by frontend
+        if ($startdate > $enddate) { // bricksum: the frontend never asks for this; the model would throw
+            $this->output->set_status_header(422);
+            return;
+        }
         $leaveId = intval($this->input->post('leave_id', TRUE));
         $leaveValidator = new stdClass;
         $deductDayOff = FALSE;
         if (($employeeId > 0) && ($type !== "")) {
             $typeObject = $this->types_model->getTypeByName($type);
-            $deductDayOff = $typeObject['deduct_days_off'];
+            $deductDayOff = (bool) ($typeObject['deduct_days_off'] ?? FALSE); // bricksum: unknown type
             if (isset($startdate) && $startdate !== "") {
                 $leaveValidator->credit = $this->leaves_model->getLeavesTypeBalanceForEmployee($employeeId, $type, $startdate);
             } else {

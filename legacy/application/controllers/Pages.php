@@ -36,6 +36,7 @@ class Pages extends CI_Controller
     {
         $data = getUserContext($this);
         $data['title'] = 'Error';
+        $this->output->set_status_header(404);
         $this->load->view('templates/header', $data);
         $this->load->view('menu/index', $data);
         $this->load->view('pages/notfound', $data);

@@ -56,7 +56,7 @@ class Leaves_model extends CI_Model
         $this->db->select('status.name as status_name, types.name as type_name');
         $this->db->from('leaves');
         $this->db->join('status', 'leaves.status = status.id');
-        $this->db->join('types', 'leaves.type = types.id');
+        $this->db->join('types', 'leaves.type = types.id', 'left'); // bricksum: keep a leave whose type was deleted
         if ($leaveRequestId === 0) {
             return $this->db->get()->result_array();
         }
@@ -373,12 +373,8 @@ class Leaves_model extends CI_Model
     public function getLeaveBalanceForEmployee(int $employeeId, ?string $refDate = NULL): ?array
     {
         //Determine if we use current date or another date
-        if ($refDate == NULL) {
+        if ($refDate == NULL || !$this->isValidYmdDate($refDate)) { // bricksum: a mistyped date in the URL means today
             $refDate = date("Y-m-d");
-        } else {
-            if (!$this->isValidYmdDate($refDate)) {
-                throw new InvalidArgumentException('Date must be valid and use format Y-m-d.');
-            }
         }
 
         //Compute the current leave period and check if the user has a contract
@@ -2044,9 +2040,12 @@ class Leaves_model extends CI_Model
         $this->db->select('status.name as status_name, types.name as type_name');
         $this->db->from('leaves');
         $this->db->join('status', 'leaves.status = status.id');
-        $this->db->join('types', 'leaves.type = types.id');
+        $this->db->join('types', 'leaves.type = types.id', 'left'); // bricksum: keep a leave whose type was deleted
         $this->db->where('leaves.id', $leaveId);
         $leave = $this->db->get()->row_array();
+        if (empty($leave)) {
+            return [];
+        }
         if (!empty($leave['comments'])) {
             $leave['comments'] = json_decode($leave['comments']);
         } else {
@@ -2060,7 +2059,7 @@ class Leaves_model extends CI_Model
      * @param int $leaveId Id of the leave request
      * @return array<string, mixed> list of records
      */
-    public function getCommentsLeaveJson(int $leaveId): array
+    public function getCommentsLeaveJson(int $leaveId): ?array
     {
         $this->db->select('leaves.comments');
         $this->db->from('leaves');
@@ -2076,7 +2075,7 @@ class Leaves_model extends CI_Model
     public function getCommentsLeave(int $leaveId): ?object
     {
         $request = $this->getCommentsLeaveJson($leaveId);
-        $json = $request["comments"];
+        $json = $request["comments"] ?? NULL;
         if (!empty($json)) {
             return json_decode($json, false);
         } else {

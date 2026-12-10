@@ -148,8 +148,8 @@ class Entitleddays extends CI_Controller
             $enddate = $this->input->post('enddate', TRUE);
             $days = $this->input->post('days', TRUE);
             $type = $this->input->post('type', TRUE);
-            $description = sanitize($this->input->post('description', TRUE));
-            if (isset($startdate) && isset($enddate) && isset($days) && isset($type) && isset($user_id)) {
+            $description = sanitize($this->input->post('description', TRUE) ?? '');
+            if (isset($startdate) && isset($enddate) && is_numeric($days) && is_numeric($type) && is_numeric($user_id)) { // bricksum: the page sends NaN for an empty field
                 $this->output->set_content_type('text/plain');
                 $id = $this->entitleddays_model->addEntitledDaysToEmployee($user_id, $startdate, $enddate, $days, $type, $description);
                 echo $id;
@@ -172,8 +172,8 @@ class Entitleddays extends CI_Controller
             $enddate = $this->input->post('enddate', TRUE);
             $days = $this->input->post('days', TRUE);
             $type = $this->input->post('type', TRUE);
-            $description = sanitize($this->input->post('description', TRUE));
-            if (isset($startdate) && isset($enddate) && isset($days) && isset($type) && isset($contract_id)) {
+            $description = sanitize($this->input->post('description', TRUE) ?? '');
+            if (isset($startdate) && isset($enddate) && is_numeric($days) && is_numeric($type) && is_numeric($contract_id)) { // bricksum: the page sends NaN for an empty field
                 $this->output->set_content_type('text/plain');
                 $id = $this->entitleddays_model->addEntitledDaysToContract($contract_id, $startdate, $enddate, $days, $type, $description);
                 echo $id;
@@ -199,9 +199,9 @@ class Entitleddays extends CI_Controller
         } else {
             $id = $this->input->post('id', TRUE);
             $operation = $this->input->post('operation', TRUE);
-            if (isset($id) && isset($operation)) {
+            $days = $this->input->post('days', TRUE);
+            if (is_numeric($id) && isset($operation) && is_numeric($days)) { // bricksum: the page sends NaN for an empty field
                 $this->output->set_content_type('text/plain');
-                $days = $this->input->post('days', TRUE);
                 switch ($operation) {
                     case "increase":
                         $id = $this->entitleddays_model->increase($id, $days);
@@ -216,7 +216,7 @@ class Entitleddays extends CI_Controller
                         $startdate = $this->input->post('startdate', TRUE);
                         $enddate = $this->input->post('enddate', TRUE);
                         $type = $this->input->post('type', TRUE);
-                        $description = sanitize($this->input->post('description', TRUE));
+                        $description = sanitize($this->input->post('description', TRUE) ?? '');
                         $id = $this->entitleddays_model->updateEntitledDays($id, $startdate, $enddate, $days, $type, $description);
                         break;
                     default:

@@ -21,7 +21,7 @@ $sheet->setTitle(mb_strimwidth(lang('reports_export_balance_title'), 0, 28, "...
 $result = array();
 $summary = array();
 $types = $this->types_model->getTypes();
-$users = $this->organization_model->allEmployees($_GET['entity'], $include_children);
+$users = $this->organization_model->allEmployees((int) ($_GET['entity'] ?? 0), $include_children);
 foreach ($users as $user) {
     $result[$user->id]['identifier'] = $user->identifier;
     $result[$user->id]['firstname'] = $user->firstname;

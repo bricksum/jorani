@@ -148,7 +148,11 @@ class Hr extends CI_Controller
         } else {
             $managerId = $this->input->post('manager', TRUE);
             $employees = $this->input->post('employees', TRUE);
-            $objectEmployees = json_decode($employees);
+            $objectEmployees = json_decode($employees ?? '');
+            if (!is_numeric($managerId) || !is_array($objectEmployees)) { // bricksum: missing or empty values
+                $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
+                return;
+            }
             $this->load->model('users_model');
             $result = $this->users_model->updateManagerForUserList($managerId, $objectEmployees);
             echo $result;
@@ -166,7 +170,11 @@ class Hr extends CI_Controller
         } else {
             $entityId = $this->input->post('entity', TRUE);
             $employees = $this->input->post('employees', TRUE);
-            $objectEmployees = json_decode($employees);
+            $objectEmployees = json_decode($employees ?? '');
+            if (!is_numeric($entityId) || !is_array($objectEmployees)) { // bricksum: missing or empty values
+                $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
+                return;
+            }
             $this->load->model('users_model');
             $result = $this->users_model->updateEntityForUserList($entityId, $objectEmployees);
             echo $result;
@@ -184,7 +192,11 @@ class Hr extends CI_Controller
         } else {
             $contractId = $this->input->post('contract', TRUE);
             $employees = $this->input->post('employees', TRUE);
-            $objectEmployees = json_decode($employees);
+            $objectEmployees = json_decode($employees ?? '');
+            if (!is_numeric($contractId) || !is_array($objectEmployees)) { // bricksum: missing or empty values
+                $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
+                return;
+            }
             $this->load->model('users_model');
             $result = $this->users_model->updateContractForUserList($contractId, $objectEmployees);
             echo $result;
@@ -209,7 +221,12 @@ class Hr extends CI_Controller
             $cause = $this->input->post('cause', TRUE);
             $status = $this->input->post('status', TRUE);
             $employees = $this->input->post('employees', TRUE);
-            $objectEmployees = json_decode($employees);
+            $objectEmployees = json_decode($employees ?? '');
+            if (!is_numeric($type) || !is_numeric($duration) || !is_numeric($status) || !is_array($objectEmployees)
+                || !isset($startdate, $enddate, $startdatetype, $enddatetype)) { // bricksum: missing or empty values
+                $this->output->set_header("HTTP/1.1 422 Unprocessable entity");
+                return;
+            }
             $this->load->model('leaves_model');
             $result = $this->leaves_model->createRequestForUserList(
                 $type,
@@ -218,7 +235,7 @@ class Hr extends CI_Controller
                 $enddate,
                 $startdatetype,
                 $enddatetype,
-                $cause,
+                $cause ?? '',
                 $status,
                 $objectEmployees
             );
@@ -239,8 +256,8 @@ class Hr extends CI_Controller
             $enddate = $this->input->post('enddate', TRUE);
             $days = $this->input->post('days', TRUE);
             $type = $this->input->post('type', TRUE);
-            $description = sanitize($this->input->post('description', TRUE));
-            if (isset($startdate) && isset($enddate) && isset($days) && isset($type) && isset($employees)) {
+            $description = sanitize($this->input->post('description', TRUE) ?? '');
+            if (isset($startdate) && isset($enddate) && is_numeric($days) && is_numeric($type) && isset($employees)) { // bricksum: the page sends NaN for an empty field
                 $this->load->model('entitleddays_model');
                 $objectEmployees = json_decode($employees);
                 foreach ($objectEmployees as $user_id) {
@@ -397,6 +414,10 @@ class Hr extends CI_Controller
         $this->form_validation->set_rules('cause', lang('hr_leaves_create_field_cause'), 'strip_tags');
         $this->form_validation->set_rules('status', lang('hr_leaves_create_field_status'), 'required|strip_tags');
 
+        $this->load->model('users_model');
+        if (empty($this->users_model->getUsers($id))) {
+            redirect('notfound');
+        }
         if ($this->form_validation->run() === FALSE) {
             $this->load->model('contracts_model');
             $leaveTypesDetails = $this->contracts_model->getLeaveTypesDetailsOTypesForUser($id);
@@ -462,13 +483,16 @@ class Hr extends CI_Controller
 
         //Details about the employee
         $employee = $this->users_model->getUsers($id);
+        if (empty($employee)) {
+            redirect('notfound');
+        }
         if (($this->user_id != $employee['manager']) && ($this->is_hr === FALSE)) {
             log_message('error', 'User #' . $this->user_id . ' illegally tried to access to hr/presence  #' . $id);
             $this->session->set_flashdata('msg', sprintf(lang('global_msg_error_forbidden'), 'hr/presence'));
             redirect('leaves');
         }
         $data['employee_name'] = $employee['firstname'] . ' ' . $employee['lastname'];
-        $contract = $this->contracts_model->getContracts($employee['contract']);
+        $contract = empty($employee['contract']) ? [] : $this->contracts_model->getContracts($employee['contract']);
         if (!empty($contract)) {
             $data['contract_id'] = $contract['id'];
             $data['contract_name'] = $contract['name'];
@@ -478,7 +502,7 @@ class Hr extends CI_Controller
         }
 
         //Compute facts about dates and the selected month
-        if ($month == 0)
+        if ($month < 1 || $month > 12) // bricksum: 0 or a month that does not exist
             $month = intval(date('m', strtotime('last month')));
         if ($year == 0)
             $year = intval(date('Y', strtotime('last month')));
@@ -598,6 +622,9 @@ class Hr extends CI_Controller
         $this->load->model('contracts_model');
 
         $employee = $this->users_model->getUsers($id);
+        if (empty($employee)) {
+            redirect('notfound');
+        }
         if (($this->user_id != $employee['manager']) && ($this->is_hr === FALSE)) {
             log_message('error', 'User #' . $this->user_id . ' illegally tried to access to hr/presence  #' . $id);
             $this->session->set_flashdata('msg', sprintf(lang('global_msg_error_forbidden'), 'hr/presence'));

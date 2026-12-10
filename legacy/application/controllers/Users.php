@@ -73,7 +73,7 @@ class Users extends CI_Controller
         $userId = $this->input->post('id');
         $operation = $this->input->post('operation');
         //Test if user exists
-        $user = $this->users_model->getUsers($userId);
+        $user = (is_numeric($userId) && $userId > 0) ? $this->users_model->getUsers($userId) : NULL; // bricksum: missing or non-numeric id
         if ($user == null) {
             log_message('error', 'User #' . $userId . ' not found');
             echo 'user not found';
@@ -159,7 +159,7 @@ class Users extends CI_Controller
      * Display a for that allows updating a given user
      * @param int $id User identifier
      */
-    public function edit($id): void
+    public function edit(int $id): void
     {
         $this->auth->checkIfOperationIsAllowed('edit_user');
         $data = getUserContext($this);
@@ -388,7 +388,7 @@ class Users extends CI_Controller
     public function checkLoginByAjax(): void
     {
         $this->output->set_content_type('text/plain');
-        if ($this->users_model->isLoginAvailable($this->input->post('login'))) {
+        if ($this->users_model->isLoginAvailable($this->input->post('login') ?? '')) {
             $this->output->set_output('true');
         } else {
             $this->output->set_output('false');

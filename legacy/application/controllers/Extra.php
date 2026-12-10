@@ -238,7 +238,7 @@ class Extra extends CI_Controller
         $this->load->model('delegations_model');
         $extra = $this->overtime_model->getExtras($id);
         $user = $this->users_model->getUsers($extra['employee']);
-        $manager = $this->users_model->getUsers($user['manager']);
+        $manager = is_null($user['manager']) ? [] : $this->users_model->getUsers($user['manager']); // bricksum: no manager, no e-mail
 
         //Test if the manager hasn't been deleted meanwhile
         if (empty($manager['email'])) {

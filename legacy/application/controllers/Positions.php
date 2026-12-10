@@ -93,7 +93,7 @@ class Positions extends CI_Controller
             $this->load->view('positions/create', $data);
             $this->load->view('templates/footer');
         } else {
-            $this->positions_model->setPositions($this->input->post('name'), $this->input->post('description'));
+            $this->positions_model->setPositions($this->input->post('name'), $this->input->post('description') ?? '');
             $this->session->set_flashdata('msg', lang('positions_create_flash_msg'));
             redirect('positions');
         }
@@ -124,7 +124,7 @@ class Positions extends CI_Controller
             $this->load->view('positions/edit', $data);
             $this->load->view('templates/footer');
         } else {
-            $this->positions_model->updatePositions($id, $this->input->post('name'), $this->input->post('description'));
+            $this->positions_model->updatePositions($id, $this->input->post('name'), $this->input->post('description') ?? '');
             $this->session->set_flashdata('msg', lang('positions_edit_flash_msg'));
             redirect('positions');
         }

@@ -73,7 +73,7 @@ class Overtime extends CI_Controller
      * Accept an overtime request
      * @param int $id overtime request identifier
      */
-    public function accept($id): void
+    public function accept(int $id): void
     {
         $this->auth->checkIfOperationIsAllowed('accept_overtime');
         $this->load->model('users_model');
@@ -104,7 +104,7 @@ class Overtime extends CI_Controller
      * Reject an overtime request
      * @param int $id overtime request identifier
      */
-    public function reject($id): void
+    public function reject(int $id): void
     {
         $this->auth->checkIfOperationIsAllowed('reject_overtime');
         $this->load->model('users_model');

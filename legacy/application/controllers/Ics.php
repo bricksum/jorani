@@ -300,10 +300,13 @@ class Ics extends CI_Controller
      */
     public function ical(int $leaveRequestId): void
     {
-        header('Content-type: text/calendar; charset=utf-8');
-        header('Content-Disposition: attachment; filename=leave.ics');
         $this->load->model('leaves_model');
         $leave = $this->leaves_model->getLeaves($leaveRequestId);
+        if (empty($leave['employee'])) { // bricksum: getLeaves(0) is the list of all leaves
+            show_404();
+        }
+        header('Content-type: text/calendar; charset=utf-8');
+        header('Content-Disposition: attachment; filename=leave.ics');
         //Get timezone and language of the user
         $this->getTimezoneAndLanguageOfUser($leave['employee']);
 
