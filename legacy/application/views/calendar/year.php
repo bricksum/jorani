@@ -61,6 +61,11 @@ $currentDay = (int) date('d');
             <tbody>
                 <?php
 
+                // bricksum: a day off titled as a plain weekend day is light grey, any other (a public holiday) is orange.
+                // shortcut: told apart by the title, since Jorani stores no kind of day off; name weekend rows exactly so.
+                $dayoffColor = function ($title) {
+                    return in_array(trim((string) $title), ['토요일', '일요일', 'Saturday', 'Sunday'], true) ? '#E5E5E5' : '#F6A447';
+                };
                 $monthNumber = 0;
                 foreach ($months as $month_name => $month) {
                     $monthNumber++;
@@ -113,7 +118,7 @@ $currentDay = (int) date('d');
                                 if ($display == 3 || $display == 6)
                                     echo '<td' . ($class ? ' ' . $class : '') . '>&nbsp;</td>';
                                 if ($display == 4 || $display == 5)
-                                    echo '<td title="' . $type . '" class="dayoff' . ($class ? ' ' . $class : '') . '">&nbsp;</td>';
+                                    echo '<td title="' . $type . '" class="dayoff' . ($class ? ' ' . $class : '') . '" style="background:' . $dayoffColor($type) . ';">&nbsp;</td>';
                                 if ($display == 1 || $display == 2) {
                                     switch ($status) {
                                         case 1:
@@ -172,7 +177,7 @@ $currentDay = (int) date('d');
                                 if ($display == 2 || $display == 5)
                                     echo '<td' . ($class ? ' class="' . $class . '"' : '') . '>&nbsp;</td>';
                                 if ($display == 4 || $display == 6)
-                                    echo '<td title="' . $type . '" class="dayoff' . ($class ? ' ' . $class : '') . '">&nbsp;</td>';
+                                    echo '<td title="' . $type . '" class="dayoff' . ($class ? ' ' . $class : '') . '" style="background:' . $dayoffColor($type) . ';">&nbsp;</td>';
                                 if ($display == 1 || $display == 3) {
                                     switch ($status) {
                                         case 1:
