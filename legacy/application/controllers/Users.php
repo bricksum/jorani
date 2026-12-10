@@ -78,6 +78,7 @@ class Users extends CI_Controller
             log_message('error', 'User #' . $userId . ' not found');
             echo 'user not found';
         } else {
+            $this->auth->checkIfOperationIsAllowed('edit_account', (int) $userId); // bricksum: HR may not disable or delete an administrator
             switch ($operation) {
                 case 'enable':
                     $this->users_model->setActive($userId, TRUE);
