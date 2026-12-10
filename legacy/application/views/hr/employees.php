@@ -298,28 +298,34 @@
     </div>
 </div>
 
-<div class="modal hide fade" id="frmContextMenu">
+<?php // bricksum: the row's actions as a titled, grouped menu. Upstream showed an untitled list that
+      // only opened on right-click or double-click, and kept the first person's id in its links. ?>
+<div class="modal hide fade bx-actions" id="frmContextMenu">
+    <div class="modal-header">
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button>
+        <h3 id="bxContextName"></h3>
+    </div>
     <div class="modal-body">
-        <a class="context" href="<?php echo base_url(); ?>hr/leaves/create/{id}"><i
-                class="mdi mdi-file-plus nolink"></i>&nbsp;<?php echo lang('hr_employees_thead_link_create_leave'); ?></a><br />
-        <a class="context" href="<?php echo base_url(); ?>users/edit/{id}?source=hr%2Femployees"><i
-                class="mdi mdi-account-edit nolink"></i>&nbsp;<?php echo lang('hr_employees_thead_tip_edit'); ?></a><br />
-        <a class="context" href="<?php echo base_url(); ?>entitleddays/user/{id}"><i
-                class="mdi mdi-pencil-box-outline nolink"></i>&nbsp;<?php echo lang('hr_employees_thead_tip_entitlment'); ?></a><br />
-        <a class="context" href="<?php echo base_url(); ?>hr/leaves/{id}"><i
-                class="mdi mdi-format-list-bulleted nolink"></i>&nbsp;<?php echo lang('hr_employees_thead_link_leaves'); ?></a><br />
-        <?php if ($this->config->item('disable_overtime') == FALSE) { ?>
-            <a class="context" href="<?php echo base_url(); ?>hr/overtime/{id}"><i
-                    class="mdi mdi-format-list-bulleted nolink"></i>&nbsp;<?php echo lang('hr_employees_thead_link_extra'); ?></a><br />
-        <?php } ?>
-        <a class="context" href="<?php echo base_url(); ?>hr/counters/employees/{id}"><i
-                class="mdi mdi-information-outline nolink"></i>&nbsp;<?php echo lang('hr_employees_thead_link_balance'); ?></a><br />
-        <a class="context" href="<?php echo base_url(); ?>hr/presence/employees/{id}"><i
-                class="mdi mdi-chart-pie nolink"></i>&nbsp;<?php echo lang('hr_employees_thead_link_presence'); ?></a><br />
-        <a class="context" href="<?php echo base_url(); ?>calendar/year/{id}"><i
-                class="mdi mdi-calendar-text nolink"></i>&nbsp;<?php echo lang('hr_employees_thead_link_calendar'); ?></a><br />
-        <a class="context" href="<?php echo base_url(); ?>requests/delegations/{id}"><i
-                class="mdi mdi-share nolink"></i>&nbsp;<?php echo lang('hr_employees_thead_link_delegation'); ?></a>
+        <div class="bx-actions-group">
+            <p><?php echo $language_code === 'ko' ? '휴가' : 'Leave'; ?></p>
+            <a class="context" href="#" data-href="<?php echo base_url(); ?>hr/leaves/create/{id}"><i class="mdi mdi-file-plus nolink"></i><?php echo lang('hr_employees_thead_link_create_leave'); ?></a>
+            <a class="context" href="#" data-href="<?php echo base_url(); ?>hr/leaves/{id}"><i class="mdi mdi-format-list-bulleted nolink"></i><?php echo lang('hr_employees_thead_link_leaves'); ?></a>
+            <a class="context" href="#" data-href="<?php echo base_url(); ?>hr/counters/employees/{id}"><i class="mdi mdi-information-outline nolink"></i><?php echo lang('hr_employees_thead_link_balance'); ?></a>
+            <a class="context" href="#" data-href="<?php echo base_url(); ?>entitleddays/user/{id}"><i class="mdi mdi-pencil-box-outline nolink"></i><?php echo lang('hr_employees_thead_tip_entitlment'); ?></a>
+            <?php if ($this->config->item('disable_overtime') == FALSE) { ?>
+                <a class="context" href="#" data-href="<?php echo base_url(); ?>hr/overtime/{id}"><i class="mdi mdi-clock-outline nolink"></i><?php echo lang('hr_employees_thead_link_extra'); ?></a>
+            <?php } ?>
+        </div>
+        <div class="bx-actions-group">
+            <p><?php echo $language_code === 'ko' ? '캘린더·보고서' : 'Calendar and reports'; ?></p>
+            <a class="context" href="#" data-href="<?php echo base_url(); ?>calendar/year/{id}"><i class="mdi mdi-calendar-text nolink"></i><?php echo lang('hr_employees_thead_link_calendar'); ?></a>
+            <a class="context" href="#" data-href="<?php echo base_url(); ?>hr/presence/employees/{id}"><i class="mdi mdi-chart-pie nolink"></i><?php echo lang('hr_employees_thead_link_presence'); ?></a>
+        </div>
+        <div class="bx-actions-group">
+            <p><?php echo $language_code === 'ko' ? '계정' : 'Account'; ?></p>
+            <a class="context" href="#" data-href="<?php echo base_url(); ?>users/edit/{id}?source=hr%2Femployees"><i class="mdi mdi-account-edit nolink"></i><?php echo lang('hr_employees_thead_tip_edit'); ?></a>
+            <a class="context" href="#" data-href="<?php echo base_url(); ?>requests/delegations/{id}"><i class="mdi mdi-share nolink"></i><?php echo lang('hr_employees_thead_link_delegation'); ?></a>
+        </div>
     </div>
 </div>
 
@@ -575,14 +581,20 @@ if ($language_code != 'en') { ?>
 
         //Handle links clicked into the context menu popup
         function handleLinksInContextMenu(e) {
-            id = $(e.target).closest("tr").find('td:eq(0)').text();
-            $("#frmContextMenu").modal('show');
-            $('.context').each(function () {
-                action = $(this).attr('href');
-                var url = action.replace("{id}", id.trim());
-                $(this).attr('href', url);
+            var row = $(e.target).closest("tr");
+            id = row.find('td:eq(0)').text().trim();
+            if (!/^\d+$/.test(id)) return; // the header, or an empty table
+            $('#bxContextName').text($.trim(row.find('td:eq(2)').text() + ' ' + row.find('td:eq(1)').text()));
+            $('.context').each(function () { // bricksum: built from the template each time, so the id is this row's
+                $(this).attr('href', $(this).attr('data-href').replace("{id}", id));
             });
+            $("#frmContextMenu").modal('show');
         }
+
+        $(document).on('click', '.bx-row-menu', function (e) {
+            e.stopPropagation(); // do not toggle the row's selection
+            handleLinksInContextMenu(e);
+        });
 
         //Long press on mobile, display contextual menu as a popup
         $(document).on('contextmenu', '.employees-area', function (e) {
@@ -647,7 +659,14 @@ if ($language_code != 'en') { ?>
         oTable = $('#users').DataTable({
             "ajax": '<?php echo base_url(); ?>hr/employees/entity/' + entity + '/' + includeChildren + '/' + filterActive + '/' + filterDate,
             columns: [
-                { data: "id" },
+                { // bricksum: a visible button for the row's actions (they also open on double-click and right-click)
+                    data: "id",
+                    render: function (data, type) {
+                        return type === 'display'
+                            ? data + '<button type="button" class="btn bx-row-menu" title="<?php echo $language_code === 'ko' ? '작업' : 'Actions'; ?>" aria-label="<?php echo $language_code === 'ko' ? '작업' : 'Actions'; ?>"><i class="mdi mdi-dots-horizontal"></i></button>'
+                            : data;
+                    }
+                },
                 { data: "firstname" },
                 { data: "lastname" },
                 { data: "email" },
