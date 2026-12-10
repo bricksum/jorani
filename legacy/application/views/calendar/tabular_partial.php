@@ -12,7 +12,7 @@
 
 <?php
 if (count($tabular) > 0) { ?>
-    <table class="table table-bordered">
+    <table class="table table-bordered bx-tabular">
         <thead>
             <tr>
                 <td>&nbsp;</td>

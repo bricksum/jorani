@@ -19,7 +19,7 @@
     <link href="<?php echo base_url(); ?>assets/bootstrap/css/bootstrap-responsive.min.css" rel="stylesheet">
     <link rel="stylesheet" href="<?php echo base_url(); ?>assets/dist/legacy.css">
     <?php // bricksum: the restyle (tokens, shell, tables, forms, status pills); everything upstream stays underneath ?>
-    <link rel="stylesheet" href="<?php echo base_url(); ?>assets/css/bricksum.css?v=5">
+    <link rel="stylesheet" href="<?php echo base_url(); ?>assets/css/bricksum.css?v=6">
     <?php CI_Controller::get_instance()->load->helper('language');
     $this->lang->load('global', $language); ?>
     <!--[if lte IE 9]>

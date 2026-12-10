@@ -41,7 +41,7 @@ $lang['requests_summary_thead_available'] = '사용 가능';
 $lang['requests_summary_thead_taken'] = '사용';
 $lang['requests_summary_thead_entitled'] = '부여';
 $lang['requests_summary_thead_description'] = '설명';
-$lang['requests_summary_flash_msg_error'] = '이 직원에게는 계약이 없습니다.';
+$lang['requests_summary_flash_msg_error'] = '이 직원에게는 휴가 규칙이 없습니다.';
 $lang['requests_summary_flash_msg_forbidden'] = '이 직원의 매니저가 아닙니다.';
 $lang['requests_summary_button_list'] = '팀원 목록';
 

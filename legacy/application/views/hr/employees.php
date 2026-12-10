@@ -582,7 +582,7 @@ if ($language_code != 'en') { ?>
         //Handle links clicked into the context menu popup
         function handleLinksInContextMenu(e) {
             var row = $(e.target).closest("tr");
-            id = row.find('td:eq(0)').text().trim();
+            id = String(row.find('.bx-row-menu').attr('data-id') || row.find('td:eq(0)').text()).trim(); // the button now carries a label, so the cell's text is not the id alone
             if (!/^\d+$/.test(id)) return; // the header, or an empty table
             $('#bxContextName').text($.trim(row.find('td:eq(2)').text() + ' ' + row.find('td:eq(1)').text()));
             $('.context').each(function () { // bricksum: built from the template each time, so the id is this row's
@@ -663,7 +663,7 @@ if ($language_code != 'en') { ?>
                     data: "id",
                     render: function (data, type) {
                         return type === 'display'
-                            ? data + '<button type="button" class="btn bx-row-menu" title="<?php echo $language_code === 'ko' ? '작업' : 'Actions'; ?>" aria-label="<?php echo $language_code === 'ko' ? '작업' : 'Actions'; ?>"><i class="mdi mdi-dots-horizontal"></i></button>'
+                            ? data + '<button type="button" class="btn bx-row-menu" data-id="' + data + '" data-label="<?php echo $language_code === 'ko' ? '관리' : 'Manage'; ?>" aria-label="<?php echo $language_code === 'ko' ? '관리' : 'Manage'; ?>"><i class="mdi mdi-chevron-down"></i></button>'
                             : data;
                     }
                 },

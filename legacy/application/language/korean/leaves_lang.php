@@ -18,7 +18,7 @@ $lang['leaves_summary_thead_description'] = '설명';
 $lang['leaves_summary_thead_actual'] = '실제';
 $lang['leaves_summary_thead_simulated'] = '예상';
 $lang['leaves_summary_tbody_empty'] = '이 기간에 부여되거나 사용한 일수가 없습니다. 인사 담당자 또는 매니저에게 문의하십시오.';
-$lang['leaves_summary_flash_msg_error'] = '지정된 계약이 없습니다. 인사 담당자 또는 매니저에게 문의하십시오.';
+$lang['leaves_summary_flash_msg_error'] = '지정된 휴가 규칙이 없습니다. 인사 담당자 또는 매니저에게 문의하십시오.';
 $lang['leaves_summary_date_field'] = '보고서 기준일';
 
 $lang['leaves_index_title'] = '내 휴가 신청';
@@ -87,7 +87,7 @@ $lang['leaves_edit_flash_msg_error'] = '이미 제출된 휴가 신청은 수정
 $lang['leaves_edit_flash_msg_success'] = '휴가 신청이 수정되었습니다.';
 
 $lang['leaves_validate_mandatory_js_msg'] = '"" + fieldname + " 항목은 필수입니다."';
-$lang['leaves_validate_flash_msg_no_contract'] = '지정된 계약이 없습니다. 인사 담당자 또는 매니저에게 문의하십시오.';
+$lang['leaves_validate_flash_msg_no_contract'] = '지정된 휴가 규칙이 없습니다. 인사 담당자 또는 매니저에게 문의하십시오.';
 $lang['leaves_validate_flash_msg_overlap_period'] = '두 개의 연간 휴가 기간에 걸친 휴가는 신청할 수 없습니다. 휴가 신청을 두 건으로 나누어 생성하십시오.';
 
 $lang['leaves_cancellation_flash_msg_error'] = '이 휴가 신청은 취소할 수 없습니다.';

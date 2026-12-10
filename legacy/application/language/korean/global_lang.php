@@ -86,7 +86,7 @@ $lang['lastname'] = '성';
 $lang['datehired'] = '입사일';
 $lang['department'] = '부서';
 $lang['position'] = '직책';
-$lang['contract'] = '계약';
+$lang['contract'] = '휴가 규칙';
 $lang['day off'] = '휴무일';
 $lang['leave'] = '휴가';
 

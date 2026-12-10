@@ -29,18 +29,18 @@ $lang['admin_diagnostic_datetype_thead_end_type'] = '종료';
 $lang['admin_diagnostic_datetype_thead_status'] = '상태';
 
 $lang['admin_diagnostic_entitlements_tab'] = '부여 일수';
-$lang['admin_diagnostic_entitlements_description'] = '부여 기간이 1년을 초과하는 계약 및 직원 목록입니다.';
+$lang['admin_diagnostic_entitlements_description'] = '부여 기간이 1년을 초과하는 휴가 규칙 및 직원 목록입니다.';
 $lang['admin_diagnostic_entitlements_thead_id'] = 'ID';
 $lang['admin_diagnostic_entitlements_thead_type'] = '유형';
 $lang['admin_diagnostic_entitlements_thead_name'] = '이름';
 $lang['admin_diagnostic_entitlements_thead_start_date'] = '시작일';
 $lang['admin_diagnostic_entitlements_thead_end_date'] = '종료일';
-$lang['admin_diagnostic_entitlements_type_contract'] = '계약';
+$lang['admin_diagnostic_entitlements_type_contract'] = '휴가 규칙';
 $lang['admin_diagnostic_entitlements_type_employee'] = '직원';
 $lang['admin_diagnostic_entitlements_deletion_problem'] = '데이터베이스에서 삭제가 완료되지 않았습니다.';
 
 $lang['admin_diagnostic_daysoff_tab'] = '비근무일';
-$lang['admin_diagnostic_daysoff_description'] = '비근무 시간이 지정된 일수(계약별)입니다.';
+$lang['admin_diagnostic_daysoff_description'] = '비근무 시간이 지정된 일수(휴가 규칙별)입니다.';
 $lang['admin_diagnostic_daysoff_thead_id'] = 'ID';
 $lang['admin_diagnostic_daysoff_thead_name'] = '이름';
 $lang['admin_diagnostic_daysoff_thead_ym1'] = '작년';
@@ -55,8 +55,8 @@ $lang['admin_diagnostic_overtime_thead_date'] = '날짜';
 $lang['admin_diagnostic_overtime_thead_duration'] = '기간';
 $lang['admin_diagnostic_overtime_thead_status'] = '상태';
 
-$lang['admin_diagnostic_contract_tab'] = '계약';
-$lang['admin_diagnostic_contract_description'] = '사용되지 않는 계약입니다(중복된 계약이 아닌지 확인하십시오).';
+$lang['admin_diagnostic_contract_tab'] = '휴가 규칙';
+$lang['admin_diagnostic_contract_description'] = '사용되지 않는 휴가 규칙입니다(중복된 휴가 규칙이 아닌지 확인하십시오).';
 $lang['admin_diagnostic_contract_thead_id'] = 'ID';
 $lang['admin_diagnostic_contract_thead_name'] = '이름';
 
@@ -64,7 +64,7 @@ $lang['admin_diagnostic_balance_tab'] = '잔여 일수';
 $lang['admin_diagnostic_balance_description'] = '부여 일수가 없는 휴가 신청입니다.';
 $lang['admin_diagnostic_balance_thead_id'] = 'ID';
 $lang['admin_diagnostic_balance_thead_employee'] = '직원';
-$lang['admin_diagnostic_balance_thead_contract'] = '계약';
+$lang['admin_diagnostic_balance_thead_contract'] = '휴가 규칙';
 $lang['admin_diagnostic_balance_thead_start_date'] = '시작일';
 $lang['admin_diagnostic_balance_thead_status'] = '상태';
 
@@ -72,7 +72,7 @@ $lang['admin_diagnostic_overlapping_tab'] = '기간 중복';
 $lang['admin_diagnostic_overlapping_description'] = '두 연간 기간에 걸쳐 있는 휴가 신청입니다.';
 $lang['admin_diagnostic_overlapping_thead_id'] = 'ID';
 $lang['admin_diagnostic_overlapping_thead_employee'] = '직원';
-$lang['admin_diagnostic_overlapping_thead_contract'] = '계약';
+$lang['admin_diagnostic_overlapping_thead_contract'] = '휴가 규칙';
 $lang['admin_diagnostic_overlapping_thead_start_date'] = '시작일';
 $lang['admin_diagnostic_overlapping_thead_end_date'] = '종료일';
 $lang['admin_diagnostic_overlapping_thead_status'] = '상태';
