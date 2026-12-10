@@ -16,7 +16,7 @@
 <?php
 $attributes = array('id' => 'frmEditExtra');
 if (isset($_GET['source'])) {
-    echo form_open('extra/edit/' . $id . '?source=' . $_GET['source'], $attributes);
+    echo form_open('extra/edit/' . $id . '?source=' . urlencode($_GET['source']), $attributes);
 } else {
     echo form_open('extra/edit/' . $id, $attributes);
 } ?>

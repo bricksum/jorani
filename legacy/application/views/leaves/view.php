@@ -82,7 +82,7 @@
               class="mdi mdi-pencil"></i>&nbsp;<?php echo lang('leaves_view_button_edit'); ?></a>
           &nbsp;
         <?php } ?>
-        <a href="<?php echo base_url() . $source; ?>" class="btn btn-primary"><i
+        <a href="<?php echo base_url() . html_escape($source); ?>" class="btn btn-primary"><i
             class="mdi mdi-arrow-left-bold"></i>&nbsp;<?php echo lang('leaves_view_button_back_list'); ?></a>
 
       </div>
@@ -144,7 +144,7 @@
     <?php
     $attributes = array('id' => 'frmLeaveNewCommentForm');
     if (isset($_GET['source'])) {
-      echo form_open('leaves/' . $leave['id'] . '/comments/add?source=' . $_GET['source'], $attributes);
+      echo form_open('leaves/' . $leave['id'] . '/comments/add?source=' . urlencode($_GET['source']), $attributes);
     } else {
       echo form_open('leaves/' . $leave['id'] . '/comments/add', $attributes);
     }

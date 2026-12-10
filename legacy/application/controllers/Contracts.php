@@ -382,7 +382,10 @@ class Contracts extends CI_Controller
             $contract = $this->input->post('contract', TRUE);
             $url = $this->input->post('url', TRUE);
             //Check validity of URL and if the endpoint is reachable
-            if (!filter_var($url, FILTER_VALIDATE_URL) === FALSE) {
+            if (!filter_var($url, FILTER_VALIDATE_URL) === FALSE && !$this->isPublicUrl($url)) {
+                echo ("$url is not allowed: only http(s) addresses on the public internet can be imported");
+            } elseif (!filter_var($url, FILTER_VALIDATE_URL) === FALSE) {
+                stream_context_set_default(['http' => ['follow_location' => 0]]); // bricksum: a redirect could lead to an internal address
                 $headers = @get_headers($url);
                 if ($headers === false || strpos($headers[0], '200') === FALSE) { //Anything else than HTTP 200 OK
                     echo ("$url was not found or distant server is not reachable");
@@ -394,6 +397,29 @@ class Contracts extends CI_Controller
                 echo ("$url is not a valid URL");
             }
         }
+    }
+
+    /**
+     * bricksum: the server may fetch only http(s) URLs whose host resolves to public addresses
+     * (it can reach in-cluster services). shortcut: checked before the fetch, so DNS rebinding is not covered.
+     * @param string $url URL given by the user
+     * @return bool TRUE if every address of the host is public
+     */
+    private function isPublicUrl(string $url): bool
+    {
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+        $host = trim((string) parse_url($url, PHP_URL_HOST), '[]');
+        if (!in_array($scheme, ['http', 'https'], TRUE) || $host === '') {
+            return FALSE;
+        }
+        $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host]
+            : array_merge(gethostbynamel($host) ?: [], array_column(@dns_get_record($host, DNS_AAAA) ?: [], 'ipv6'));
+        foreach ($ips as $ip) {
+            if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) === FALSE) {
+                return FALSE;
+            }
+        }
+        return $ips !== [];
     }
 
     /**

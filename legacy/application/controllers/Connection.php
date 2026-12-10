@@ -195,7 +195,7 @@ class Connection extends CI_Controller
     private function redirectToLastPage($page = ""): void
     {
         if ($page !== "") {
-            redirect($page);
+            redirect(localPath($page));
         } else {
             if ($this->session->userdata('last_page') != '') {
                 if (strpos($this->session->userdata('last_page'), 'index.php', strlen($this->session->userdata('last_page')) - strlen('index.php'))) {

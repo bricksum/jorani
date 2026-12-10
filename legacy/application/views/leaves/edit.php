@@ -13,7 +13,7 @@
 <?php
 $attributes = array('id' => 'frmLeaveForm');
 if (isset($_GET['source'])) {
-    echo form_open('leaves/edit/' . $id . '?source=' . $_GET['source'], $attributes);
+    echo form_open('leaves/edit/' . $id . '?source=' . urlencode($_GET['source']), $attributes);
 } else {
     echo form_open('leaves/edit/' . $id, $attributes);
 } ?>
@@ -175,7 +175,7 @@ if (isset($_GET['source'])) {
                 <?php } ?>
 
                 <?php if (isset($_GET['source'])) { ?>
-                    <a href="<?php echo base_url() . $_GET['source']; ?>" class="btn btn-danger"><i
+                    <a href="<?php echo base_url() . html_escape(localPath($_GET['source'], 'leaves')); ?>" class="btn btn-danger"><i
                             class="mdi mdi-close"></i>&nbsp;<?php echo lang('leaves_edit_button_cancel'); ?></a>
                 <?php } else { ?>
                     <a href="<?php echo base_url(); ?>leaves" class="btn btn-danger"><i

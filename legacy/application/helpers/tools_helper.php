@@ -52,6 +52,18 @@ function setUserContext(CI_Controller $controller): void
             redirect('session/login');
         }
     }
+    // bricksum: these links change data with a plain GET (no CSRF token); refuse them when the browser says
+    // another site sent the request. Requests without Origin/Referer pass (bookmarks, privacy settings).
+    if ($controller->session->userdata('logged_in') && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET'
+        && preg_match('#^(requests/(cancellation/)?(accept|reject)|overtime/(accept|reject)|extra/delete|leaves/(delete|cancel|request|cancellation|reminder)/'
+            . '|contracts/(delete/|\d+/calendar/\d+/copy/|\d+/types/)|positions/delete|leavetypes/delete|entitleddays/(userdelete|contractdelete)'
+            . '|organization/(delete|move|copy|create|setsupervisor|rename|addemployee|delemployee)|admin/oauth(clients/delete|tokens/purge))#', uri_string())) {
+        $from = $_SERVER['HTTP_ORIGIN'] ?? $_SERVER['HTTP_REFERER'] ?? '';
+        if ($from !== '' && parse_url($from, PHP_URL_HOST) !== parse_url(base_url(), PHP_URL_HOST)) {
+            log_message('error', 'User #' . $controller->session->userdata('id') . ' refused cross-site GET ' . uri_string() . ' from ' . $from);
+            show_error('Forbidden: this link must be opened from Jorani itself.', 403);
+        }
+    }
     $controller->fullname = $controller->session->userdata('firstname') . ' ' .
         $controller->session->userdata('lastname');
     $controller->is_manager = $controller->session->userdata('is_manager');
@@ -61,6 +73,23 @@ function setUserContext(CI_Controller $controller): void
     $controller->manager = $controller->session->userdata('manager');
     $controller->language = $controller->session->userdata('language');
     $controller->language_code = $controller->session->userdata('language_code');
+}
+
+/**
+ * bricksum: a redirect target taken from the request, kept on this site (open redirect).
+ * Accepts a local path or an absolute URL under base_url(); anything else gives $default.
+ * @return string path relative to the base URL, for redirect() or base_url()
+ */
+function localPath($path, string $default = 'home'): string
+{
+    $path = trim((string) $path);
+    if (stripos($path, base_url()) === 0) {
+        $path = substr($path, strlen(base_url()));
+    }
+    if ($path === '' || strpos($path, '\\') !== FALSE || preg_match('#^(//|[a-z][a-z0-9+.-]*:)#i', $path)) {
+        return $default;
+    }
+    return ltrim($path, '/');
 }
 
 /**

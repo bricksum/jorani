@@ -152,7 +152,7 @@ class Extra extends CI_Controller
                 $this->sendMail($extra_id);
             }
             if (isset($_GET['source'])) {
-                redirect($_GET['source']);
+                redirect(localPath($_GET['source'], 'extra'));
             } else {
                 redirect('extra');
             }
@@ -221,7 +221,7 @@ class Extra extends CI_Controller
                 $this->sendMail($id);
             }
             if (isset($_GET['source'])) {
-                redirect($_GET['source']);
+                redirect(localPath($_GET['source'], 'extra'));
             } else {
                 redirect('extra');
             }
@@ -313,7 +313,7 @@ class Extra extends CI_Controller
             }
         }
         if (isset($_GET['source'])) {
-            redirect($_GET['source']);
+            redirect(localPath($_GET['source'], 'extra'));
         } else {
             redirect('extra');
         }

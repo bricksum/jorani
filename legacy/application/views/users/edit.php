@@ -18,7 +18,7 @@
 <?php
 $attributes = array('class' => 'form-horizontal');
 if (isset($_GET['source'])) {
-    echo form_open('users/edit/' . $users_item['id'] . '?source=' . $_GET['source'], $attributes);
+    echo form_open('users/edit/' . $users_item['id'] . '?source=' . urlencode($_GET['source']), $attributes);
 } else {
     echo form_open('users/edit/' . $users_item['id'], $attributes);
 } ?>
