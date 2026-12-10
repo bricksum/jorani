@@ -251,6 +251,9 @@ class Users_model extends CI_Model
         foreach ($this->input->post("role") as $role_bit) {
             $role = $role | $role_bit;
         }
+        if ($this->session->userdata('is_admin') !== TRUE) { // bricksum: only an administrator gives the administrator bit
+            $role = $role & ~1;
+        }
 
         $data = [
             'firstname' => $this->input->post('firstname'),
@@ -413,6 +416,10 @@ class Users_model extends CI_Model
         $role = 0;
         foreach ($this->input->post("role") as $role_bit) {
             $role = $role | $role_bit;
+        }
+        if ($this->session->userdata('is_admin') !== TRUE) { // bricksum: only an administrator sets or removes the administrator bit
+            $current = $this->getUsers((int) $this->input->post('id'));
+            $role = ($role & ~1) | ((int) ($current['role'] ?? 0) & 1);
         }
 
         //Deal with user having no line manager

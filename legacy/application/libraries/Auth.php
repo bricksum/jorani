@@ -115,6 +115,14 @@ class Auth
                 }
                 break;
 
+            // bricksum: HR may not change an administrator's account (role, e-mail = SSO login, password)
+            case 'edit_account':
+                if ($this->isAdmin || $this->CI->session->userdata('id') == $object_id)
+                    return true;
+                $this->CI->load->model('users_model');
+                $target = $this->CI->users_model->getUsers((int) $object_id);
+                return $this->isHR && !empty($target['id']) && !((int) $target['role'] & 1);
+
             //Configuration of HR objects
             case 'diagnostic':
             case 'list_employees':
@@ -230,6 +238,15 @@ class Auth
             case 'download_calendar':
                 return true;
                 break;
+
+            // bricksum: data of one employee: the employee, their manager or the manager's delegate, HR, administrator
+            case 'employee_data':
+                if ($this->isHR || $this->isAdmin || $this->CI->session->userdata('id') == $object_id)
+                    return true;
+                $this->CI->load->model('users_model');
+                $this->CI->load->model('delegations_model');
+                return $this->CI->users_model->isCollaboratorOfManager((int) $object_id, (int) $this->CI->session->userdata('id'))
+                    || $this->CI->delegations_model->isDelegateOfEmployeeManager((int) $this->CI->session->userdata('id'), (int) $object_id);
 
             //Custom lists of employees (filter of tabular calendars)
             case 'organization_lists_index':

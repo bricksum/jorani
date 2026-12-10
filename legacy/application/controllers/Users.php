@@ -162,6 +162,7 @@ class Users extends CI_Controller
     public function edit(int $id): void
     {
         $this->auth->checkIfOperationIsAllowed('edit_user');
+        $this->auth->checkIfOperationIsAllowed('edit_account', $id);
         $data = getUserContext($this);
         $this->load->helper('form');
         $this->load->library('form_validation');
@@ -204,10 +205,11 @@ class Users extends CI_Controller
             $this->load->view('users/edit', $data);
             $this->load->view('templates/footer');
         } else {
+            $_POST['id'] = $id; // bricksum: the model saves the posted id; save the user checked above
             $this->users_model->updateUsers();
             $this->session->set_flashdata('msg', lang('users_edit_flash_msg_success'));
             if (isset($_GET['source'])) {
-                redirect($_GET['source']);
+                redirect(localPath($_GET['source'], 'users'));
             } else {
                 redirect('users');
             }
@@ -222,6 +224,7 @@ class Users extends CI_Controller
     public function reset(int $id): void
     {
         $this->auth->checkIfOperationIsAllowed('change_password', $id);
+        $this->auth->checkIfOperationIsAllowed('edit_account', $id);
 
         //Test if user exists
         $data['users_item'] = $this->users_model->getUsers($id);
