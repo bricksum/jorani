@@ -47,8 +47,11 @@ class Organization_model extends CI_Model
      * @param int $entityId Identifier of the entity
      * @return string name of the entity
      */
-    public function getName(int $entityId): string
+    public function getName(?int $entityId): string
     {
+        if (is_null($entityId)) { // bricksum: a user without a department
+            return '';
+        }
         $this->db->from('organization');
         $this->db->where("id", $entityId);
         $query = $this->db->get();

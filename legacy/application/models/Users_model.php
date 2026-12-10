@@ -98,8 +98,11 @@ class Users_model extends CI_Model
      * @param int $id Identifier of employee
      * @return string firstname and lastname of the employee
      */
-    public function getName(int $id): string
+    public function getName(?int $id): string
     {
+        if (is_null($id)) { // bricksum: a user without a manager made users/edit answer 500
+            return '';
+        }
         $record = $this->getUsers($id);
         if (!empty($record)) {
             return $record['firstname'] . ' ' . $record['lastname'];
