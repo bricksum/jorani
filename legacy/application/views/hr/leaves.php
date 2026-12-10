@@ -18,7 +18,7 @@
     <div class="span3">
         <?php echo lang('leaves_index_thead_type'); ?>
         <select name="cboLeaveType" id="cboLeaveType">
-            <option value="" selected></option>
+            <option value="" selected><?php echo $language_code === 'ko' ? '전체' : 'All'; ?></option>
             <?php foreach ($types as $type): ?>
                 <option value="<?php echo $type['id']; ?>"><?php echo $type['name']; ?></option>
             <?php endforeach ?>
@@ -348,7 +348,7 @@
         //Dynamic filter on leave type
         $('#cboLeaveType').on('change', function () {
             var leaveType = $("#cboLeaveType option:selected").text();
-            if (leaveType != '') {
+            if ($("#cboLeaveType").val() != '') { // bricksum: the first option now reads "전체"; an empty value means no filter
                 leaveTable.columns(5).search("^" + leaveType + "$", true, false).draw();
             } else {
                 leaveTable.columns(5).search("", true, false).draw();
