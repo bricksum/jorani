@@ -576,6 +576,10 @@ $config['oauth2_authorize_url'] = $env_str('OAUTH2_AUTHORIZE_URL', '');
 $config['oauth2_token_url'] = $env_str('OAUTH2_TOKEN_URL', '');
 $config['oauth2_userinfo_url'] = $env_str('OAUTH2_USERINFO_URL', '');
 $config['oauth2_button_label'] = $env_str('OAUTH2_BUTTON_LABEL', 'SSO');
+// bricksum: provider `oidc` creates a Jorani user at a person's first sign-in (role user, the manager and contract below)
+$config['oauth2_auto_create'] = $env_bool('OAUTH2_AUTO_CREATE', false);
+$config['oauth2_new_user_manager'] = $env_int('OAUTH2_NEW_USER_MANAGER', 1);
+$config['oauth2_new_user_contract'] = $env_int('OAUTH2_NEW_USER_CONTRACT', 1);
 
 //____________________________________________________________________________
 //SAML configuration

@@ -304,7 +304,7 @@ class Connection extends CI_Controller
 
     /**
      * bricksum: end of an OpenID Connect sign-in. Signs in the existing, active user whose
-     * e-mail equals the issuer's `email` claim; never creates a user.
+     * e-mail equals the issuer's `email` claim, creating that user first if `oauth2_auto_create` is on.
      */
     public function loginOidcCallback(): void
     {
@@ -328,6 +328,12 @@ class Connection extends CI_Controller
                 $email = isset($owner['email']) ? (string) $owner['email'] : '';
                 if ($email !== '') {
                     $this->load->model('users_model');
+                    if (filter_var($this->config->item('oauth2_auto_create'), FILTER_VALIDATE_BOOLEAN)) {
+                        $name = isset($owner['name']) ? (string) $owner['name'] : '';
+                        if ($this->users_model->createFromSso($email, $name, (string) $this->session->userdata('language_code'))) {
+                            log_message('error', '{controllers/connection/loginOidcCallback} created a user for ' . $email);
+                        }
+                    }
                     $loggedin = $this->users_model->checkCredentialsEmail($email);
                 }
             } catch (Exception $e) {

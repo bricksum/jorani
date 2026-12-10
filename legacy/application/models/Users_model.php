@@ -143,6 +143,49 @@ class Users_model extends CI_Model
     }
 
     /**
+     * bricksum: create a user at a person's first SSO sign-in. Does nothing if any user (active
+     * or not) already has this e-mail, so a deactivated person is not let back in.
+     * @param string $email e-mail claim of the issuer
+     * @param string $name display name claim (may be empty)
+     * @param string $language language code of the session
+     * @return bool TRUE if a user was created
+     */
+    public function createFromSso(string $email, string $name, string $language): bool
+    {
+        $this->db->from('users');
+        $this->db->where('email', $email);
+        if ($this->db->get()->num_rows() > 0) {
+            return FALSE;
+        }
+        $base = preg_replace('/[^a-z0-9._-]/', '', strtolower(strstr($email, '@', TRUE) ?: $email)) ?: 'user';
+        $login = $base;
+        for ($ii = 2; !$this->isLoginAvailable($login); $ii++) {
+            $login = $base . $ii;
+        }
+        $name = trim($name) !== '' ? trim($name) : $base;
+        $pos = strrpos($name, ' ');
+        // No password a person could know: sign-in stays with the issuer
+        $salt = '$2a$08$' . substr(strtr(base64_encode($this->getRandomBytes(16)), '+', '.'), 0, 22) . '$';
+        $this->db->insert('users', [
+            'firstname' => $pos === FALSE ? $name : substr($name, 0, $pos),
+            'lastname' => $pos === FALSE ? '' : substr($name, $pos + 1),
+            'login' => $login,
+            'email' => $email,
+            'password' => crypt(bin2hex($this->getRandomBytes(32)), $salt),
+            'role' => 2,
+            'manager' => (int) $this->config->item('oauth2_new_user_manager'),
+            'contract' => (int) $this->config->item('oauth2_new_user_contract'),
+            'organization' => 0,
+            'identifier' => '',
+            'language' => $language,
+            'timezone' => $this->config->item('default_timezone'),
+            'datehired' => date('Y-m-d'),
+            'random_hash' => rtrim(strtr(base64_encode($this->getRandomBytes(24)), '+/', '-_'), '='),
+        ]);
+        return TRUE;
+    }
+
+    /**
      * Check if a login can be used before creating the user
      * @param string $login login identifier
      * @return bool TRUE if available, FALSE otherwise
