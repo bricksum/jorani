@@ -73,6 +73,13 @@ $migrate = static function () use ($pdo): void {
         'approver_signature' => "MEDIUMTEXT NULL",
         'approver_signed_at' => "DATETIME NULL",
         'approver_signed_ip' => "VARCHAR(45) NULL",
+        // Tamper-evident seals and the settlement consent's fixed amount (2026-12-28, after the legal review).
+        'employee_hash' => "CHAR(64) NULL",
+        'approver_hash' => "CHAR(64) NULL",
+        'daily_wage' => "INT NULL",
+        'amount' => "INT NULL",
+        'pay_target' => "VARCHAR(100) NULL",
+        'resign_date' => "DATE NULL",
     ];
     // What the Slack bot has already announced from the diagnostic page (one row per kind and record).
     $pdo->exec("CREATE TABLE IF NOT EXISTS bx_notified (

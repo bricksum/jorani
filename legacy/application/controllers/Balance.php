@@ -25,6 +25,8 @@ class Balance extends CI_Controller
         'not_owner' => '본인 신청만 서명할 수 있습니다.',
         'not_unsigned' => '이미 서명한 신청입니다.',
         'unknown_request' => '신청을 찾을 수 없습니다.',
+        'unknown_employee' => '직원을 찾을 수 없습니다.',
+        'choice_required' => '이월은 수당 대신 본인 선택으로 넘긴다는 확인에 체크해야 합니다.',
     ];
 
     public function __construct()
@@ -76,6 +78,8 @@ class Balance extends CI_Controller
             'mine' => $this->bxbalance_model->listing(['employee' => $me]),
             'is_approver' => $approverId !== null && $approverId === $me,
             'all' => $this->seesAll() ? $this->bxbalance_model->listing() : [],
+            'people' => $approverId !== null && $approverId === $me
+                ? $this->db->select('id, firstname, lastname')->where('active', 1)->order_by('id')->get('users')->result_array() : [],
             'approver_set' => $approverId !== null,
         ]);
     }
@@ -83,6 +87,10 @@ class Balance extends CI_Controller
     public function create(): void
     {
         $this->auth->checkIfOperationIsAllowed('list_leaves');
+        if ($this->input->post('kind') === 'carryover' && $this->input->post('choice_ack') !== '1') {
+            $this->flash(['error' => 'choice_required'], '');
+            redirect('balance');
+        }
         $r = $this->bxbalance_model->create($this->me(), (string) $this->input->post('kind'), (float) $this->input->post('days'),
             $this->input->post('startdate') ?: null, $this->input->post('enddate') ?: null, (string) $this->input->post('reason'),
             (string) $this->input->post('signature'), (string) $this->input->ip_address());
@@ -109,14 +117,33 @@ class Balance extends CI_Controller
             'approver' => $req['decided_by'] ? $this->users_model->getUsers((int) $req['decided_by']) : null,
             'can_sign' => $req['status'] === 'unsigned' && (int) $req['employee'] === $this->me(),
             'can_decide' => $req['status'] === 'pending' && $approverId === $this->me() && (int) $req['employee'] !== $this->me(),
+            'seal' => $this->bxbalance_model->verify($req),
         ]);
+    }
+
+    /** The approver drafts a settlement consent for a leaving employee (amount fixed now). */
+    public function settlement(): void
+    {
+        $this->auth->checkIfOperationIsAllowed('list_leaves');
+        $r = $this->bxbalance_model->createSettlement($this->me(), (int) $this->input->post('employee'), (float) $this->input->post('days'),
+            (int) $this->input->post('daily_wage'), (string) $this->input->post('resign_date'), (string) $this->input->post('pay_target'));
+        $this->flash($r, '정산 동의서를 만들었습니다. 직원에게 Slack으로 서명 요청이 갑니다.');
+        redirect(isset($r['id']) ? 'balance/view/' . (int) $r['id'] : 'balance');
+    }
+
+    public function decline(int $id): void
+    {
+        $this->auth->checkIfOperationIsAllowed('list_leaves');
+        $r = $this->bxbalance_model->declineSettlement($id, $this->me());
+        $this->flash($r, '동의하지 않음으로 기록했습니다. 임금은 전액 지급되고, 정산 금액은 퇴직일부터 14일 이내에 반환합니다.');
+        redirect('balance/view/' . $id);
     }
 
     public function sign(int $id): void
     {
         $this->auth->checkIfOperationIsAllowed('list_leaves');
         $r = $this->bxbalance_model->sign($id, $this->me(), (string) $this->input->post('signature'), (string) $this->input->ip_address());
-        $this->flash($r, '서명했습니다. 승인자에게 Slack으로 알림이 갑니다.');
+        $this->flash($r, ($r['status'] ?? '') === 'agreed' ? '서명하고 동의했습니다.' : '서명했습니다. 승인자에게 Slack으로 알림이 갑니다.');
         redirect('balance/view/' . $id);
     }
 

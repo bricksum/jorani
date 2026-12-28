@@ -231,8 +231,11 @@ class Bxapi extends MY_RestController
         $this->reply(200, [
             'approver' => $approver ? ['id' => (int) $approver['id'], 'email' => $approver['email']] : null,
             'to_approver' => $this->bxbalance_model->listing(['status' => 'pending', 'notified' => 0]),
+            // decisions on the employee's requests, with the seals so the employee keeps their own copy of them
             'to_employee' => array_values(array_filter(
                 $this->bxbalance_model->listing(['decision_notified' => 0]), fn($r) => in_array($r['status'], ['approved', 'rejected'], true))),
+            // settlement consents the approver drafted, waiting for the employee's signature or refusal
+            'to_sign' => $this->bxbalance_model->listing(['kind' => 'settlement', 'status' => 'unsigned', 'notified' => 0]),
         ]);
     }
 

@@ -2,8 +2,8 @@
 /**
  * bricksum: carry-over and next-year-leave-early requests, list and new request (controllers/Balance.php).
  */
-$kind = ['carryover' => '이월', 'advance' => '차년도 선사용'];
-$state = ['unsigned' => '서명 대기', 'pending' => '승인 대기', 'approved' => '승인됨', 'rejected' => '반려됨'];
+$kind = ['carryover' => '이월', 'advance' => '차년도 선사용', 'settlement' => '퇴직 정산 동의서'];
+$state = ['unsigned' => '서명 대기', 'pending' => '승인 대기', 'approved' => '승인됨', 'rejected' => '반려됨', 'agreed' => '동의함', 'declined' => '동의 안 함'];
 $days = fn($d) => rtrim(rtrim(number_format((float) $d, 1, '.', ''), '0'), '.') . '일';
 $when = fn($r) => $r['startdate'] ? html_escape($r['startdate'] . ($r['enddate'] && $r['enddate'] !== $r['startdate'] ? ' ~ ' . $r['enddate'] : '')) : '—';
 $table = function (array $rows, bool $withName) use ($kind, $state, $days, $when) { ?>
@@ -36,7 +36,9 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days, $when
 <ul class="muted">
   <li><strong>이월</strong>: 사용기한 전에, 남은 연차를 수당 대신 다음 1년으로 넘깁니다(연차휴가 이월 합의서, 핸드북 제6항). 승인되면 다음 기간 부여 일수에 더해집니다.</li>
   <li><strong>차년도 선사용</strong>: 지금 연차가 부족할 때, 차년도에 생길 연차를 누적 7일까지 먼저 씁니다(차년도 연차 사용 신청서, 제7항·제8항). 승인되면 지금 기간에 더해지고 다음 기간에서 같은 일수가 차감됩니다. 승인 후 휴가는 평소처럼 신청합니다.</li>
-  <li>종이 양식 대신 여기서 전자서명합니다. 신청 내용과 서명은 jorani에 보관되고, 각 신청을 누르면 서명된 문서를 볼 수 있습니다.</li>
+  <li>연차를 <strong>수당으로 받고 싶으면 아무것도 신청하지 않으면 됩니다.</strong> 이월은 수당 대신 본인이 선택할 때만 신청합니다.</li>
+  <li>선사용 신청서는 임금 공제 동의가 아닙니다. 퇴직 때 충당되지 않은 일수가 있으면 금액을 정한 정산 동의서를 따로 받으며, 동의하지 않으면 전액 지급 후 반환합니다.</li>
+  <li>종이 양식 대신 여기서 전자서명합니다. 서명된 문서는 해시로 봉인되어 보관되고, 각 신청을 누르면 문서·서명·봉인 확인 결과를 볼 수 있습니다.</li>
 </ul>
 <?php if (!$approver_set) { ?><div class="alert">승인자가 설정되지 않아 신청을 처리할 수 없습니다. 관리자에게 알려주세요.</div><?php } ?>
 
@@ -53,9 +55,23 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days, $when
     <input type="text" name="reason" maxlength="500" class="input-xlarge" placeholder="사유(선택)">
   </div>
   <p class="muted">날짜는 차년도 선사용일 때 쓸 날짜입니다(선택). 이월은 일수만 넣습니다. 서명하면 위 내용으로 합의서·신청서가 만들어집니다.</p>
+  <label class="checkbox bx-choice"><input type="checkbox" name="choice_ack" value="1"> (이월일 때) 남은 연차를 사용기한 뒤 <strong>수당으로 받을 수 있음</strong>을 알고, 수당 대신 이월하는 것을 본인이 선택합니다.</label>
   <?php $this->load->view('balance/_pad', ['pad_label' => '신청자 서명']); ?>
   <button type="submit" class="btn btn-primary">서명하고 신청</button>
 <?php echo form_close(); ?>
+
+<?php if ($is_approver) { ?>
+<h3>퇴직 정산 동의서 작성</h3>
+<p class="muted">퇴직하는 직원의 차년도 선사용분이 발생 연차로 충당되지 않았을 때, 금액을 정해 동의를 요청합니다. 직원은 서명해 동의하거나 동의하지 않을 수 있습니다(그 경우 전액 지급 후 14일 이내 반환). 퇴직금에서는 공제하지 않습니다.</p>
+<?php echo form_open('balance/settlement', ['class' => 'form-inline']); ?>
+  <select name="employee" required aria-label="직원"><?php foreach ($people as $p) { ?><option value="<?php echo (int) $p['id']; ?>"><?php echo html_escape(bx_fullname($p['firstname'], $p['lastname'])); ?></option><?php } ?></select>
+  <input type="date" name="resign_date" required aria-label="퇴직일">
+  <input type="number" name="days" min="0.5" max="7" step="0.5" required class="input-mini" aria-label="충당되지 않은 일수" placeholder="일수">
+  <input type="number" name="daily_wage" min="1" step="1" required class="input-small" aria-label="1일 통상임금(원)" placeholder="1일 통상임금">
+  <input type="text" name="pay_target" maxlength="100" value="퇴직월 급여" class="input-medium" aria-label="공제 대상 임금">
+  <button type="submit" class="btn">동의서 만들기</button>
+<?php echo form_close(); ?>
+<?php } ?>
 
 <?php if ($all) { ?>
 <h3>전체 신청 이력<?php echo $is_approver ? ' (승인자)' : ''; ?></h3>

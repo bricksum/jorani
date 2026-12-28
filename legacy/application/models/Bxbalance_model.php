@@ -27,7 +27,7 @@ if (!defined('BASEPATH')) {
  */
 class Bxbalance_model extends CI_Model
 {
-    public const KINDS = ['carryover', 'advance'];
+    public const KINDS = ['carryover', 'advance']; // what an employee asks for; 'settlement' is drafted by the approver
     public const ADVANCE_LIMIT = 7.0;
     public const SIGNATURE_MAX_BYTES = 300000;
 
@@ -54,25 +54,57 @@ class Bxbalance_model extends CI_Model
         return 'data:image/png;base64,' . base64_encode($png); // re-encoded: nothing but the decoded bytes is kept
     }
 
-    /** The agreement (이월) or application (차년도 연차 사용) text, as on the handbook's forms. */
-    public function document(string $kind, array $user, float $days, ?string $startdate, ?string $enddate, ?array $periods, float $outstandingBefore): string
+    /**
+     * The document text, frozen when the request is made. Revised 2026-12-28 after the legal review
+     * (reports/연차 전자서명 서면합의 효력.md): the carry-over agreement states the pay-out alternative and the
+     * employee's own choice; the advance application no longer carries a wage-deduction consent (an advance,
+     * open-ended consent is unlikely to hold, 대법원 2001다25184), only notice that a settlement may follow;
+     * the settlement consent is its own document with the amount fixed at resignation, which can be refused.
+     */
+    public function document(string $kind, array $user, float $days, ?string $startdate, ?string $enddate, ?array $periods,
+                             float $outstandingBefore, array $settlement = []): string
     {
         $name = bx_fullname($user['firstname'] ?? '', $user['lastname'] ?? '');
         $d = fn($x) => rtrim(rtrim(number_format($x, 1, '.', ''), '0'), '.') . '일';
+        $won = fn($x) => number_format((int) $x) . '원';
         $today = self::now('Y-m-d');
         if ($kind === 'carryover') {
+            $from = $periods ? $periods[1] : '';
             $until = $periods ? $periods[3] : '';
             return implode("\n", [
                 '연차휴가 이월 합의서 (직원 핸드북 「근무·휴가」 제6항)',
                 '',
                 "사원 성명: $name",
                 '이월 일수: ' . $d($days),
+                "원래 사용기한: $from",
                 "이월한 휴가의 사용기한: $until 까지",
                 "합의일: $today",
                 '',
-                '사원은 휴가의 사용기간이 만료되기 전에 회사와 합의하여, 위 일수의 미사용 휴가에 대한 수당을 지급받는 대신 그 휴가를 위 사용기한까지 이월하여 사용한다. '
-                . '이월한 휴가는 새로 발생한 휴가보다 먼저 사용한 것으로 처리하며, 사용기한까지 또는 퇴직으로 사용하지 못한 일수는 회사가 수당으로 지급한다. '
-                . '이월하지 않은 나머지 미사용 휴가는 수당으로 지급한다.',
+                '1. 사원은 위 일수의 미사용 연차휴가에 대하여 사용기한이 끝난 뒤 미사용 수당을 지급받을 수 있음을 안내받았으며, '
+                . '수당 대신 이월을 본인의 선택으로 정하였다. 회사는 이월을 요구하지 않았고, 이월하지 않아도 불이익은 없다.',
+                '2. 이월한 휴가는 위 사용기한까지 사용할 수 있으며, 새로 발생한 휴가보다 먼저 사용한 것으로 처리한다.',
+                '3. 이월한 휴가를 위 사용기한까지 사용하지 못하거나 퇴직으로 사용할 수 없게 된 경우, 회사는 남은 일수에 대한 수당을 지급한다.',
+                '4. 이월하지 않은 나머지 미사용 휴가는 수당으로 지급한다.',
+                '5. 사원과 회사는 회사 휴가 시스템의 전자서명으로 이 합의서에 서명하며, 서명된 문서는 위변조 방지를 위해 해시로 봉인되어 보관된다.',
+            ]);
+        }
+        if ($kind === 'settlement') {
+            return implode("\n", [
+                '차년도 연차 사용분 퇴직 정산 동의서 (직원 핸드북 「근무·휴가」 제8항)',
+                '',
+                "사원 성명: $name",
+                '퇴직일: ' . ($settlement['resign_date'] ?? ''),
+                '충당되지 않은 차년도 연차 사용 일수: ' . $d($days),
+                '1일 통상임금: ' . $won($settlement['daily_wage'] ?? 0),
+                '정산 금액: ' . $won($settlement['amount'] ?? 0),
+                '공제 대상: ' . ($settlement['pay_target'] ?? ''),
+                "작성일: $today",
+                '',
+                '1. 사원은 위 일수가 퇴직 시까지 발생한 연차로 충당되지 않았고, 그 정산 금액이 위와 같음을 확인한다.',
+                '2. 사원은 위 정산 금액을 위 공제 대상 임금에서 공제하는 데 자유로운 의사로 동의한다. 퇴직금(퇴직연금 포함)에서는 공제하지 않는다.',
+                '3. 사원은 동의하지 않을 수 있으며, 동의하지 않아도 불이익은 없다. 이 경우 회사는 임금을 전액 지급하고, 사원은 정산 금액을 '
+                . '퇴직일부터 14일 이내에 회사 계좌로 반환한다.',
+                '4. 이 동의는 위 금액에 한하며, 다른 채무의 공제에 쓰지 않는다.',
             ]);
         }
         $when = $startdate ? $startdate . ($enddate && $enddate !== $startdate ? " ~ $enddate" : '') : '(미정)';
@@ -85,12 +117,57 @@ class Bxbalance_model extends CI_Model
             '누적 차년도 연차 사용 일수: ' . $d($outstandingBefore + $days) . ' (이번 신청 포함, 7일 한도)',
             "신청일: $today",
             '',
-            '사원은 현재 사용할 수 있는 연차가 부족하여, 위 일수만큼 차년도에 발생할 연차 유급휴가를 그 발생 전에 사용하기를 신청한다. '
+            '1. 사원은 현재 사용할 수 있는 연차가 부족하여, 위 일수만큼 차년도에 발생할 연차 유급휴가를 그 발생 전에 사용하기를 신청한다. '
             . '사용한 일수는 차년도 연차가 발생하면 그만큼 차감한다.',
-            '차년도 연차가 발생하기 전에 퇴직하거나, 실제 발생한 휴가가 사용한 일수보다 적은 상태로 퇴직하는 경우, 충당되지 않는 일수에 대하여 '
-            . '그 휴가일에 받은 임금 상당액을 회사와 정산한다. 임금 공제는 퇴직 시 사원의 자유로운 의사에 따른 개별 동의가 있는 경우에 한하며, '
-            . '퇴직금에서는 공제하지 않는다. 그 외에는 별도의 반환 절차로 정산하며 반환 기한은 퇴직일부터 14일 이내로 한다.',
+            '2. 사원은 차년도 연차가 발생하기 전에 퇴직하거나 실제 발생한 휴가가 사용한 일수보다 적은 상태로 퇴직하면, 충당되지 않는 일수가 '
+            . '정산 대상이 됨을 안내받았다. 정산 방법(임금 공제 또는 반환)은 퇴직 시 금액을 확정한 별도의 정산 동의서로 정하며, '
+            . '이 신청서는 임금 공제에 대한 동의가 아니다.',
+            '3. 사원과 회사는 회사 휴가 시스템의 전자서명으로 이 신청서에 서명하며, 서명된 문서는 위변조 방지를 위해 해시로 봉인되어 보관된다.',
         ]);
+    }
+
+    /**
+     * Tamper evidence: SHA-256 over the signed content in a fixed order. The employee's seal covers the request
+     * and their signature; the approver's seal chains on the employee's and adds the decision and its signature.
+     * verify() recomputes both, so any later edit of a sealed field shows on the detail page; the employee keeps
+     * their seal value (shown on the page and sent in their Slack DM) to check the company's copy against.
+     */
+    public static function employeeSeal(array $r): string
+    {
+        $fields = ['id', 'employee', 'kind', 'days', 'startdate', 'enddate', 'daily_wage', 'amount', 'pay_target', 'resign_date',
+            'document', 'employee_signature', 'employee_signed_at', 'employee_signed_ip'];
+        return hash('sha256', json_encode(array_map(fn($k) => isset($r[$k]) ? (string) $r[$k] : '', $fields), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
+    public static function approverSeal(array $r): string
+    {
+        $fields = ['employee_hash', 'status', 'decided_by', 'decided_at', 'approver_signature', 'approver_signed_at', 'approver_signed_ip'];
+        return hash('sha256', json_encode(array_map(fn($k) => isset($r[$k]) ? (string) $r[$k] : '', $fields), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
+    /** ['employee' => true|false|null, 'approver' => true|false|null]: null where there is nothing sealed yet. */
+    public function verify(array $r): array
+    {
+        $out = ['employee' => null, 'approver' => null];
+        if (!empty($r['employee_hash'])) {
+            $out['employee'] = hash_equals($r['employee_hash'], self::employeeSeal($r));
+        }
+        if (!empty($r['approver_hash'])) {
+            $out['approver'] = hash_equals($r['approver_hash'], self::approverSeal($r));
+        }
+        return $out;
+    }
+
+    private function sealEmployee(int $id): void
+    {
+        $r = $this->get($id);
+        $this->db->where('id', $id)->update('bx_balance_requests', ['employee_hash' => self::employeeSeal($r)]);
+    }
+
+    private function sealApprover(int $id): void
+    {
+        $r = $this->get($id);
+        $this->db->where('id', $id)->update('bx_balance_requests', ['approver_hash' => self::approverSeal($r)]);
     }
 
     public function approverId(): ?int
@@ -191,7 +268,57 @@ class Bxbalance_model extends CI_Model
             $row += ['employee_signature' => $signed, 'employee_signed_at' => self::now(), 'employee_signed_ip' => substr($ip, 0, 45)];
         }
         $this->db->insert('bx_balance_requests', $row);
-        return ['id' => (int) $this->db->insert_id(), 'credit' => $credit, 'status' => $row['status']];
+        $newId = (int) $this->db->insert_id();
+        if ($signed) {
+            $this->sealEmployee($newId);
+        }
+        return ['id' => $newId, 'credit' => $credit, 'status' => $row['status']];
+    }
+
+    /**
+     * The approver or HR drafts a settlement consent for a leaving employee, with the amount fixed: the days not
+     * covered, the daily ordinary wage and what pay it would come out of. The employee signs it (agreed) or
+     * declines it (repayment instead); neither changes entitled days.
+     */
+    public function createSettlement(int $authorId, int $employeeId, float $days, int $dailyWage, string $resignDate, string $payTarget): array
+    {
+        if ($authorId !== $this->approverId()) {
+            return ['error' => 'not_approver', 'message' => 'Only the approver drafts a settlement consent.'];
+        }
+        if ($days <= 0 || fmod($days * 2, 1.0) !== 0.0 || $dailyWage <= 0 || !DateTime::createFromFormat('Y-m-d', $resignDate)) {
+            return ['error' => 'invalid_input', 'message' => 'days (0.5 steps), daily wage and resignation date are required.'];
+        }
+        $user = $this->db->where('id', $employeeId)->get('users')->row_array();
+        if (!$user) {
+            return ['error' => 'unknown_employee', 'message' => 'No user with this id.'];
+        }
+        $payTarget = mb_substr(trim(strip_tags($payTarget)), 0, 100) ?: '퇴직월 급여';
+        $amount = (int) round($days * $dailyWage);
+        $settlement = ['daily_wage' => $dailyWage, 'amount' => $amount, 'pay_target' => $payTarget, 'resign_date' => $resignDate];
+        $this->db->insert('bx_balance_requests', [
+            'employee' => $employeeId, 'kind' => 'settlement', 'days' => $days, 'reason' => '', 'status' => 'unsigned',
+            'created_at' => self::now(), 'daily_wage' => $dailyWage, 'amount' => $amount, 'pay_target' => $payTarget,
+            'resign_date' => $resignDate,
+            'document' => $this->document('settlement', $user, $days, null, null, null, 0.0, $settlement),
+        ]);
+        return ['id' => (int) $this->db->insert_id(), 'status' => 'unsigned', 'amount' => $amount];
+    }
+
+    /** The employee declines a settlement consent: the company pays in full and asks for repayment. */
+    public function declineSettlement(int $id, int $employeeId): array
+    {
+        $req = $this->get($id);
+        if (!$req || $req['kind'] !== 'settlement') {
+            return ['error' => 'unknown_request', 'message' => 'No settlement consent with this id.'];
+        }
+        if ((int) $req['employee'] !== $employeeId) {
+            return ['error' => 'not_owner', 'message' => 'Only the employee answers their own consent.'];
+        }
+        if ($req['status'] !== 'unsigned') {
+            return ['error' => 'not_unsigned', 'message' => 'Already answered.', 'status' => $req['status']];
+        }
+        $this->db->where('id', $id)->update('bx_balance_requests', ['status' => 'declined', 'decided_at' => self::now(), 'decided_by' => $employeeId]);
+        return ['status' => 'declined'];
     }
 
     /** The employee signs a request made without a signature (from Slack). */
@@ -211,9 +338,14 @@ class Bxbalance_model extends CI_Model
         if ($signed === null) {
             return ['error' => 'invalid_signature', 'message' => 'The signature is not a usable PNG drawing.'];
         }
-        $this->db->where('id', $id)->update('bx_balance_requests', ['status' => 'pending', 'employee_signature' => $signed,
+        $next = $req['kind'] === 'settlement' ? 'agreed' : 'pending'; // a settlement consent needs no approval
+        $this->db->where('id', $id)->update('bx_balance_requests', ['status' => $next, 'employee_signature' => $signed,
             'employee_signed_at' => self::now(), 'employee_signed_ip' => substr($ip, 0, 45)]);
-        return ['status' => 'pending'];
+        $this->sealEmployee($id);
+        if ($next === 'agreed') {
+            $this->db->where('id', $id)->update('bx_balance_requests', ['decided_at' => self::now(), 'decided_by' => $employeeId]);
+        }
+        return ['status' => $next];
     }
 
     public function get(int $id): ?array
@@ -225,7 +357,8 @@ class Bxbalance_model extends CI_Model
     public function listing(array $where = [], int $limit = 200): array
     {
         $this->db->select('r.id, r.employee, r.kind, r.days, r.startdate, r.enddate, r.reason, r.status, r.created_at, r.decided_at, r.decided_by,'
-            . ' r.deduct_from, r.notified, r.decision_notified, r.employee_signed_at, r.approver_signed_at, u.firstname, u.lastname, u.email')
+            . ' r.deduct_from, r.notified, r.decision_notified, r.employee_signed_at, r.approver_signed_at, r.employee_hash, r.approver_hash,'
+            . ' r.amount, u.firstname, u.lastname, u.email')
             ->from('bx_balance_requests r')
             ->join('users u', 'u.id = r.employee')->order_by('r.id', 'desc')->limit($limit);
         foreach ($where as $k => $v) {
@@ -248,6 +381,9 @@ class Bxbalance_model extends CI_Model
         }
         if ((int) $req['employee'] === $approverId) {
             return ['error' => 'not_approver', 'message' => 'Nobody decides their own request.'];
+        }
+        if ($req['kind'] === 'settlement') {
+            return ['error' => 'not_pending', 'message' => 'A settlement consent is answered by the employee.', 'status' => $req['status']];
         }
         if ($req['status'] !== 'pending') {
             return ['error' => 'not_pending', 'message' => $req['status'] === 'unsigned' ? 'The employee has not signed yet.' : 'Already decided.', 'status' => $req['status']];
@@ -291,6 +427,7 @@ class Bxbalance_model extends CI_Model
             }
         }
         $this->db->where('id', $id)->update('bx_balance_requests', $update);
+        $this->sealApprover($id);
         $this->db->trans_complete();
         return ['status' => $update['status']];
     }

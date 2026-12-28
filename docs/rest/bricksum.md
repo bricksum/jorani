@@ -82,3 +82,16 @@ linking to jorani.org's English pages; all 32 page keys have a text.
 balance approver when empty). One kind today: `overlapping`, the diagnostic page's leave spanning two yearly
 periods (`admin/diagnostic#overlapping`). `POST /api/bx/alerts/notified` (`kind`, `ref` = leave id) records the
 announcement in `bx_notified`, so a restart of the bot does not repeat it.
+
+## Revision after the legal review (2026-12-28)
+
+- **Seals.** At the employee's signature the model stores `employee_hash` = SHA-256 over the request, document,
+  signature, time and address; at approval `approver_hash` chains on it with the decision and the approver's
+  signature. `/balance/view/{id}` recomputes both and shows ✓ or ✗; the Slack decision DM carries the seals
+  so the employee keeps a copy. The page prints (or saves as PDF) without the menu.
+- **Deduction consent separated.** The advance application states it is not a wage-deduction consent. The
+  approver drafts a **settlement consent** (`kind = settlement`) at resignation with the days, daily ordinary
+  wage, amount and the pay it comes out of; the employee signs (`agreed`) or declines (`declined`, full pay
+  then repayment within 14 days). Never out of severance pay. The feed's `to_sign` lists new ones for the bot.
+- **Carry-over.** The form needs a tick that pay-out was the alternative and carry-over is the employee's
+  choice; the agreement states it and the original and new deadlines.
