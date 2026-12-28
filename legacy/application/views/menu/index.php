@@ -49,7 +49,7 @@ if ($is_manager == TRUE) {
     $items = [['requests', lang('menu_validation_leaves'), (int) $requested_leaves_count]];
     if ($bxOvertime) $items[] = ['overtime', lang('menu_validation_overtime'), (int) $requested_extra_count];
     $items[] = ['requests/collaborators', lang('menu_validation_collaborators'), 0];
-    $items[] = ['requests/delegations', lang('menu_validation_delegations'), 0];
+    if ($is_hr == TRUE || $is_admin == TRUE) $items[] = ['requests/delegations', lang('menu_validation_delegations'), 0]; // bricksum: not for ordinary users (2026-12-28)
     $items[] = ['requests/balance', lang('menu_validation_balance'), 0];
     $bxGroups[] = [lang('menu_validation_title'), TRUE, $items];
 }

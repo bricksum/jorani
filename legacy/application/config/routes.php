@@ -273,6 +273,8 @@ $route['api/bx/balance-requests']['POST'] = 'bxapi/balance_create';
 $route['api/bx/balance-requests/feed']['GET'] = 'bxapi/balance_feed';
 $route['api/bx/balance-requests/(:num)/decide']['POST'] = 'bxapi/balance_decide/$1';
 $route['api/bx/balance-requests/(:num)/notified']['POST'] = 'bxapi/balance_notified/$1';
+$route['api/bx/alerts']['GET'] = 'bxapi/alerts';
+$route['api/bx/alerts/notified']['POST'] = 'bxapi/alerts_notified';
 // bricksum: the web page for the same requests (controllers/Balance.php)
 $route['balance'] = 'balance/index';
 $route['balance/create']['POST'] = 'balance/create';

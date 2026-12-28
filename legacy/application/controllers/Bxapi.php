@@ -272,6 +272,41 @@ class Bxapi extends MY_RestController
     }
 
     /**
+     * GET api/bx/alerts — diagnostic problems the bot has not announced yet, and who to tell. Today one kind:
+     * `overlapping`, the diagnostic page's leave that spans two yearly periods (admin/diagnostic#overlapping).
+     */
+    public function alerts(): void
+    {
+        if (!$this->authorised()) {
+            return;
+        }
+        $email = trim((string) $this->config->item('bx_alert_email')) ?: trim((string) $this->config->item('bx_balance_approver_email'));
+        $to = $email === '' ? null : $this->db->select('id, email')->where('LOWER(email)', strtolower($email))->where('active', 1)->get('users')->row_array();
+        $done = array_column($this->db->select('ref')->where('kind', 'overlapping')->get('bx_notified')->result_array(), 'ref');
+        $rows = array_values(array_filter($this->leaves_model->detectOverlappingProblems(), fn($r) => !in_array((int) $r['id'], array_map('intval', $done), true)));
+        $overlapping = array_map(fn($r) => ['id' => (int) $r['id'], 'employee' => (int) $r['employee'], 'user_label' => $r['user_label'],
+            'startdate' => $r['startdate'], 'enddate' => $r['enddate'], 'status_label' => $r['status_label'], 'contract_label' => $r['contract_label']], $rows);
+        $this->reply(200, ['recipient' => $to ? ['id' => (int) $to['id'], 'email' => $to['email']] : null, 'overlapping' => $overlapping]);
+    }
+
+    /** POST api/bx/alerts/notified — kind, ref: the bot has delivered that alert */
+    public function alerts_notified(): void
+    {
+        if (!$this->authorised()) {
+            return;
+        }
+        $kind = (string) $this->input->post('kind');
+        $ref = (int) $this->input->post('ref');
+        if ($kind !== 'overlapping' || $ref <= 0) {
+            $this->fail(422, 'invalid_input', 'kind is overlapping, ref a leave id.');
+            return;
+        }
+        $this->load->model('bxbalance_model');
+        $this->db->query('INSERT IGNORE INTO bx_notified (kind, ref, notified_at) VALUES (?, ?, ?)', [$kind, $ref, Bxbalance_model::now()]);
+        $this->reply(200, ['kind' => $kind, 'ref' => $ref]);
+    }
+
+    /**
      * The leave model takes the acting user from the session (the history row, a comment's author); an API
      * call has no login, so the person the bot acts for stands in for the length of the change only.
      */

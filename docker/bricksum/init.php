@@ -74,6 +74,13 @@ $migrate = static function () use ($pdo): void {
         'approver_signed_at' => "DATETIME NULL",
         'approver_signed_ip' => "VARCHAR(45) NULL",
     ];
+    // What the Slack bot has already announced from the diagnostic page (one row per kind and record).
+    $pdo->exec("CREATE TABLE IF NOT EXISTS bx_notified (
+        kind VARCHAR(32) NOT NULL,
+        ref INT NOT NULL,
+        notified_at DATETIME NOT NULL,
+        PRIMARY KEY (kind, ref)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     foreach ($columns as $name => $type) {
         $exists = $pdo->query("SHOW COLUMNS FROM bx_balance_requests LIKE " . $pdo->quote($name))->fetch();
         if (!$exists) {

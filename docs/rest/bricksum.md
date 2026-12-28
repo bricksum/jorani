@@ -75,3 +75,10 @@ unsigned request is signed later from its detail page.
 
 The question-mark icon on each page opens a short Korean guide in place (libraries/Help.php), instead of
 linking to jorani.org's English pages; all 32 page keys have a text.
+
+## Alerts for the Slack bot
+
+`GET /api/bx/alerts` lists diagnostic problems not yet announced and the recipient (`BX_ALERT_EMAIL`, or the
+balance approver when empty). One kind today: `overlapping`, the diagnostic page's leave spanning two yearly
+periods (`admin/diagnostic#overlapping`). `POST /api/bx/alerts/notified` (`kind`, `ref` = leave id) records the
+announcement in `bx_notified`, so a restart of the bot does not repeat it.

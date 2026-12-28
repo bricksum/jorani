@@ -515,6 +515,8 @@ $config['mandatory_comment_on_reject'] = $env_bool('MANDATORY_COMMENT_ON_REJECT'
 $config['disallow_requests_without_credit'] = $env_bool('DISALLOW_REQUESTS_WITHOUT_CREDIT', true);
 // bricksum: who approves carry-over and next-year-leave-early requests (models/Bxbalance_model.php)
 $config['bx_balance_approver_email'] = $env_str('BX_BALANCE_APPROVER_EMAIL', '');
+// bricksum: who the Slack bot tells about diagnostic problems (overlapping leave); empty = the approver above
+$config['bx_alert_email'] = $env_str('BX_ALERT_EMAIL', '');
 
 //____________________________________________________________________________
 //List of available languages. If you limit this list to one language, the list of available languages will be hidden from the login form
