@@ -107,13 +107,15 @@ class Bxbalance_model extends CI_Model
                 '4. 이 동의는 위 금액에 한하며, 다른 채무의 공제에 쓰지 않는다.',
             ]);
         }
-        $when = $startdate ? $startdate . ($enddate && $enddate !== $startdate ? " ~ $enddate" : '') : '(미정)';
+        $cur = $periods ? "{$periods[0]} ~ {$periods[1]}" : '';
+        $nxt = $periods ? "{$periods[2]} ~ {$periods[3]}" : '';
         return implode("\n", [
             '차년도 연차 사용 신청서 (직원 핸드북 「근무·휴가」 제7항·제8항)',
             '',
             "사원 성명: $name",
-            "사용할 날짜: $when",
-            '이번 신청 일수: ' . $d($days),
+            "이번 연차 기간: $cur",
+            "당겨 쓸 연차: 다음 연차 기간($nxt)에 발생할 연차",
+            '이번 신청 일수: ' . $d($days) . ' (이번 연차 기간에 사용)',
             '누적 차년도 연차 사용 일수: ' . $d($outstandingBefore + $days) . ' (이번 신청 포함, 7일 한도)',
             "신청일: $today",
             '',
@@ -258,6 +260,7 @@ class Bxbalance_model extends CI_Model
                 return ['error' => 'advance_limit', 'message' => 'Next year\'s leave used early is limited to 7 days in total.',
                     'outstanding' => $outstanding, 'limit' => self::ADVANCE_LIMIT];
             }
+            $startdate = $enddate = null; // the form asks only for days (operator 2026-12-28); leave is booked as usual
             foreach ([$startdate, $enddate] as $d) {
                 if ($d !== null && $d !== '' && !DateTime::createFromFormat('Y-m-d', $d)) {
                     return ['error' => 'invalid_input', 'message' => 'Dates are YYYY-MM-DD.'];

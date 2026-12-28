@@ -685,3 +685,5 @@ img[src$="assets/images/day.png"], img[src$="assets/images/morning.png"], img[sr
 .bx-rules > summary { cursor: pointer; padding: 12px 16px; font-weight: 600; }
 .bx-rules-body { padding: 0 20px 12px; max-width: 820px; line-height: 1.7; }
 .bx-rules-body h4 { font-size: 14px; margin: 14px 0 4px; }
+
+.bx-preview { white-space: pre-line; font-size: 13px; max-height: 360px; overflow-y: auto; }

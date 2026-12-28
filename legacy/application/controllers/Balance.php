@@ -149,6 +149,19 @@ class Balance extends CI_Controller
         redirect(isset($r['id']) ? 'balance/view/' . (int) $r['id'] : 'balance');
     }
 
+    /** GET balance/preview?kind=&days= — the document text the form would create for the signed-in person. */
+    public function preview(): void
+    {
+        $this->auth->checkIfOperationIsAllowed('list_leaves');
+        $kind = $this->input->get('kind') === 'carryover' ? 'carryover' : 'advance';
+        $days = max(0.5, min(25.0, round(((float) $this->input->get('days')) * 2) / 2));
+        $me = $this->me();
+        $user = $this->db->where('id', $me)->get('users')->row_array();
+        $outstanding = $kind === 'advance' ? $this->bxbalance_model->outstandingAdvance($me) : 0.0;
+        $text = $this->bxbalance_model->document($kind, $user, $days, null, null, $this->bxbalance_model->periods($me), $outstanding);
+        $this->output->set_content_type('text/plain', 'utf-8')->set_output($text);
+    }
+
     /** The approver drafts a settlement consent for a leaving employee (amount fixed now). */
     public function settlement(): void
     {

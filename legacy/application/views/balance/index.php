@@ -6,10 +6,9 @@
 $kind = ['carryover' => '이월', 'advance' => '차년도 선사용', 'settlement' => '퇴직 정산 동의서'];
 $state = ['unsigned' => '서명 대기', 'pending' => '승인 대기', 'approved' => '승인됨', 'rejected' => '반려됨', 'agreed' => '동의함', 'declined' => '동의 안 함'];
 $days = fn($d) => rtrim(rtrim(number_format((float) $d, 1, '.', ''), '0'), '.') . '일';
-$when = fn($r) => $r['startdate'] ? html_escape($r['startdate'] . ($r['enddate'] && $r['enddate'] !== $r['startdate'] ? ' ~ ' . $r['enddate'] : '')) : '—';
-$table = function (array $rows, bool $withName) use ($kind, $state, $days, $when) { ?>
+$table = function (array $rows, bool $withName) use ($kind, $state, $days) { ?>
 <table class="table table-bordered table-condensed bx-balance-list">
-  <thead><tr><th>#</th><?php if ($withName) { ?><th>신청자</th><?php } ?><th>종류</th><th>일수</th><th>휴가 쓸 날</th><th>상태</th><th>작성일</th><th>서명</th></tr></thead>
+  <thead><tr><th>#</th><?php if ($withName) { ?><th>신청자</th><?php } ?><th>종류</th><th>일수</th><th>상태</th><th>작성일</th><th>서명</th></tr></thead>
   <tbody>
   <?php foreach ($rows as $r) { ?>
     <tr>
@@ -17,7 +16,6 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days, $when
       <?php if ($withName) { ?><td><a href="<?php echo base_url() . 'balance/view/' . (int) $r['id']; ?>"><?php echo html_escape(bx_fullname($r['firstname'], $r['lastname'])); ?></a></td><?php } ?>
       <td><?php echo $kind[$r['kind']] ?? html_escape($r['kind']); ?></td>
       <td><?php echo $days($r['days']); ?></td>
-      <td><?php echo $when($r); ?></td>
       <td><span class="bx-pill"><?php echo $state[$r['status']] ?? html_escape($r['status']); ?></span></td>
       <td><?php echo html_escape(substr($r['created_at'], 0, 10)); ?></td>
       <td><?php echo ($r['employee_signed_at'] ? '사원 ✓' : '사원 —') . ($r['kind'] === 'settlement' ? '' : ' · ' . ($r['approver_signed_at'] ? '승인 ✓' : '승인 —')); ?></td>
@@ -62,25 +60,24 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days, $when
     <fieldset class="bx-kind">
       <legend>무엇을 신청하나요?</legend>
       <label class="bx-kind-option"><input type="radio" name="kind" value="advance" checked>
-        <span><strong>차년도 선사용</strong><br><span class="muted">지금 연차가 부족해서, 다음 연차 기간에 생길 연차를 먼저 씁니다 (누적 7일까지).</span></span></label>
+        <span><strong>차년도 선사용</strong> — 다음 연차 기간의 연차를 <strong>이번 연차 기간으로 당겨</strong> 씁니다 (누적 7일까지)<br>
+        <span class="muted">이번 연차 기간 <?php echo $periods ? html_escape($periods[0] . ' ~ ' . $periods[1]) : '이번 기간'; ?> ← 다음 연차 기간 <?php echo $periods ? html_escape($periods[2] . ' ~ ' . $periods[3]) : '다음 기간'; ?></span></span></label>
       <label class="bx-kind-option"><input type="radio" name="kind" value="carryover">
-        <span><strong>이월</strong><br><span class="muted">이번 기간에 남은 연차를 수당 대신 다음 기간으로 넘깁니다<?php echo $periods ? ' (' . html_escape($periods[3]) . '까지 사용)' : ''; ?>.</span></span></label>
+        <span><strong>이월</strong> — 이번 연차 기간에 남은 연차를 수당 대신 <strong>다음 연차 기간으로 넘깁니다</strong><br>
+        <span class="muted">이번 연차 기간 <?php echo $periods ? html_escape($periods[0] . ' ~ ' . $periods[1]) : '이번 기간'; ?> → 다음 연차 기간 <?php echo $periods ? html_escape($periods[2] . ' ~ ' . $periods[3]) : '다음 기간'; ?></span></span></label>
     </fieldset>
     <div class="bx-field">
-      <label for="bxDays">일수</label>
+      <label for="bxDays"><span data-for="advance">이번 연차 기간으로 당겨 쓸 일수</span><span data-for="carryover" hidden>다음 연차 기간으로 넘길 일수</span></label>
       <input id="bxDays" type="number" name="days" min="0.5" max="25" step="0.5" value="1" class="input-mini" required> <span class="muted">일 (0.5일 단위)</span>
-    </div>
-    <div class="bx-field" data-for="advance">
-      <label>선사용으로 휴가 쓸 날</label>
-      <span class="bx-range">
-        <span><span class="bx-mini-label">시작일</span><input type="date" name="startdate" aria-label="선사용으로 휴가 쓸 시작일"></span>
-        <span class="bx-range-sep">~</span>
-        <span><span class="bx-mini-label">종료일 (하루면 비워 두세요)</span><input type="date" name="enddate" aria-label="선사용으로 휴가 쓸 종료일"></span>
-      </span>
-      <p class="muted">신청서에 적히는 날짜입니다(선택). 승인 후 휴가 자체는 평소처럼 「휴가 신청」으로 등록합니다.</p>
+      <p class="muted" data-for="advance">승인되면 이번 기간에 더해지고 다음 기간에서 같은 일수가 빠집니다. 휴가 자체는 승인 뒤 평소처럼 「휴가 신청」으로 등록합니다.</p>
+      <p class="muted" data-for="carryover" hidden>지금 쓸 수 있는 연차(<?php echo $days($credit); ?>) 안에서만 넘길 수 있습니다.</p>
     </div>
     <div class="bx-field" data-for="carryover" hidden>
       <label class="checkbox bx-choice"><input type="checkbox" name="choice_ack" value="1"> 남은 연차를 사용기한 뒤 <strong>수당으로 받을 수 있음</strong>을 알고, 수당 대신 이월하는 것을 본인이 선택합니다.</label>
+    </div>
+    <div class="bx-field">
+      <label>신청서 미리보기 <span class="muted">(서명하면 이 내용으로 만들어집니다)</span></label>
+      <div class="bx-doc bx-preview" id="bxPreview" aria-live="polite">불러오는 중…</div>
     </div>
     <div class="bx-field">
       <label for="bxReason">사유 (선택)</label>
@@ -99,8 +96,6 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days, $when
     <label>직원<select name="employee" required><?php foreach ($people as $p) { ?><option value="<?php echo (int) $p['id']; ?>"><?php echo html_escape(bx_fullname($p['firstname'], $p['lastname'])); ?></option><?php } ?></select></label>
     <label>종류<select name="kind" required><option value="advance">차년도 선사용</option><option value="carryover">이월</option></select></label>
     <label>일수<input type="number" name="days" min="0.5" max="25" step="0.5" value="1" required></label>
-    <label>휴가 쓸 시작일 (선사용)<input type="date" name="startdate"></label>
-    <label>휴가 쓸 종료일 (선사용)<input type="date" name="enddate"></label>
     <label class="bx-grid-wide">사유·근거<input type="text" name="reason" maxlength="500" placeholder="예: 종이 신청서 링크"></label>
     <div class="bx-grid-wide"><button type="submit" class="btn">작성해서 보내기</button></div>
   <?php echo form_close(); ?>
@@ -135,14 +130,23 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days, $when
 </section>
 </div></div>
 <script>
-  // Show only the fields of the chosen kind (advance: dates; carry-over: the choice tick).
+  // Show only the parts of the chosen kind, and the document it would create (balance/preview).
   (function () {
-    var form = document.getElementById('bxNewRequest');
+    var form = document.getElementById('bxNewRequest'), preview = document.getElementById('bxPreview'), timer;
+    function load() {
+      var kind = form.querySelector('input[name=kind]:checked').value, days = form.querySelector('input[name=days]').value || '1';
+      fetch('<?php echo base_url(); ?>balance/preview?kind=' + encodeURIComponent(kind) + '&days=' + encodeURIComponent(days), { credentials: 'same-origin' })
+        .then(function (r) { return r.ok ? r.text() : Promise.reject(); })
+        .then(function (t) { preview.textContent = t; })
+        .catch(function () { preview.textContent = '미리보기를 불러오지 못했습니다.'; });
+    }
     function sync() {
       var kind = form.querySelector('input[name=kind]:checked').value;
       form.querySelectorAll('[data-for]').forEach(function (el) { el.hidden = el.getAttribute('data-for') !== kind; });
+      load();
     }
     form.querySelectorAll('input[name=kind]').forEach(function (r) { r.addEventListener('change', sync); });
+    form.querySelector('input[name=days]').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(load, 250); });
     sync();
   })();
 </script>
