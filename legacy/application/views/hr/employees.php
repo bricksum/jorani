@@ -717,8 +717,8 @@ if ($language_code != 'en') { ?>
                     }
                 },
                 // bricksum: the name opens the person's side panel (also double-click and right-click)
-                { data: "firstname", render: bxNameLink },
-                { data: "lastname", render: bxNameLink },
+                { data: "firstname", render: bxNameLink, className: "bx-center" },
+                { data: "lastname", render: bxNameLink, className: "bx-center" },
                 { data: "email" },
                 { data: "entity" },
                 { data: "contract" },
