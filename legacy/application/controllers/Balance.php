@@ -1,0 +1,131 @@
+<?php
+
+if (!defined('BASEPATH')) {
+    exit('No direct script access allowed');
+}
+
+/**
+ * bricksum: the web page for carry-over (이월) and next-year-leave-early (차년도 선사용) requests, signed
+ * electronically. Everyone makes and signs their own requests and sees their history; the approver
+ * (BX_BALANCE_APPROVER_EMAIL), HR and administrators see everyone's. The detail page shows the document as
+ * signed and both signatures; the approver signs there to approve. Rules: models/Bxbalance_model.php, shared
+ * with the Slack bot's API (controllers/Bxapi.php).
+ */
+class Balance extends CI_Controller
+{
+    private const MESSAGES = [
+        'exceeds_balance' => '남은 연차보다 많이 이월할 수 없습니다.',
+        'advance_limit' => '차년도 선사용은 누적 7일(진행 중인 신청 포함)까지입니다.',
+        'no_contract' => '휴가 규칙(계약)이 지정되지 않았습니다. 관리자에게 문의하세요.',
+        'invalid_input' => '입력값을 확인해 주세요. 일수는 0.5일 단위입니다.',
+        'invalid_signature' => '서명을 그려 주세요.',
+        'signature_required' => '승인하려면 서명이 필요합니다.',
+        'not_approver' => '이 신청의 승인자가 아닙니다.',
+        'not_pending' => '이미 처리됐거나 아직 신청자 서명 전입니다.',
+        'not_owner' => '본인 신청만 서명할 수 있습니다.',
+        'not_unsigned' => '이미 서명한 신청입니다.',
+        'unknown_request' => '신청을 찾을 수 없습니다.',
+    ];
+
+    public function __construct()
+    {
+        parent::__construct();
+        setUserContext($this);
+        $this->load->model('bxbalance_model');
+        $this->lang->load('global', $this->language);
+        $this->load->helper('form');
+    }
+
+    private function me(): int
+    {
+        return (int) $this->session->userdata('id');
+    }
+
+    private function seesAll(): bool
+    {
+        return $this->bxbalance_model->approverId() === $this->me() || $this->is_hr || $this->is_admin;
+    }
+
+    private function render(string $view, array $data): void
+    {
+        $data = array_merge(getUserContext($this), $data);
+        $data['flash_partial_view'] = $this->load->view('templates/flash', $data, TRUE);
+        $this->load->view('templates/header', $data);
+        $this->load->view('menu/index', $data);
+        $this->load->view($view, $data);
+        $this->load->view('templates/footer');
+    }
+
+    private function flash(array $r, string $ok): void
+    {
+        $this->session->set_flashdata('msg', isset($r['error']) ? (self::MESSAGES[$r['error']] ?? '처리하지 못했습니다.') : $ok);
+    }
+
+    public function index(): void
+    {
+        $this->auth->checkIfOperationIsAllowed('list_leaves');
+        $me = $this->me();
+        [, $typeName] = $this->bxbalance_model->annualType($me);
+        $this->load->model('leaves_model');
+        $approverId = $this->bxbalance_model->approverId();
+        $this->render('balance/index', [
+            'title' => '연차 이월·선사용',
+            'credit' => (float) $this->leaves_model->getLeavesTypeBalanceForEmployee($me, $typeName),
+            'outstanding' => $this->bxbalance_model->outstandingAdvance($me),
+            'limit' => Bxbalance_model::ADVANCE_LIMIT,
+            'mine' => $this->bxbalance_model->listing(['employee' => $me]),
+            'is_approver' => $approverId !== null && $approverId === $me,
+            'all' => $this->seesAll() ? $this->bxbalance_model->listing() : [],
+            'approver_set' => $approverId !== null,
+        ]);
+    }
+
+    public function create(): void
+    {
+        $this->auth->checkIfOperationIsAllowed('list_leaves');
+        $r = $this->bxbalance_model->create($this->me(), (string) $this->input->post('kind'), (float) $this->input->post('days'),
+            $this->input->post('startdate') ?: null, $this->input->post('enddate') ?: null, (string) $this->input->post('reason'),
+            (string) $this->input->post('signature'), (string) $this->input->ip_address());
+        if (empty($r['error']) && ($r['status'] ?? '') !== 'pending') {
+            $r = ['error' => 'invalid_signature']; // the form always signs; an unsigned row here means no drawing came
+        }
+        $this->flash($r, '서명하고 신청했습니다. 승인자에게 Slack으로 알림이 갑니다.');
+        redirect(isset($r['id']) ? 'balance/view/' . (int) $r['id'] : 'balance');
+    }
+
+    public function view(int $id): void
+    {
+        $this->auth->checkIfOperationIsAllowed('list_leaves');
+        $req = $this->bxbalance_model->get($id);
+        if (!$req || ((int) $req['employee'] !== $this->me() && !$this->seesAll())) {
+            redirect('notfound');
+        }
+        $this->load->model('users_model');
+        $approverId = $this->bxbalance_model->approverId();
+        $this->render('balance/view', [
+            'title' => '연차 이월·선사용 신청 #' . $id,
+            'req' => $req,
+            'employee' => $this->users_model->getUsers((int) $req['employee']),
+            'approver' => $req['decided_by'] ? $this->users_model->getUsers((int) $req['decided_by']) : null,
+            'can_sign' => $req['status'] === 'unsigned' && (int) $req['employee'] === $this->me(),
+            'can_decide' => $req['status'] === 'pending' && $approverId === $this->me() && (int) $req['employee'] !== $this->me(),
+        ]);
+    }
+
+    public function sign(int $id): void
+    {
+        $this->auth->checkIfOperationIsAllowed('list_leaves');
+        $r = $this->bxbalance_model->sign($id, $this->me(), (string) $this->input->post('signature'), (string) $this->input->ip_address());
+        $this->flash($r, '서명했습니다. 승인자에게 Slack으로 알림이 갑니다.');
+        redirect('balance/view/' . $id);
+    }
+
+    public function decide(int $id): void
+    {
+        $this->auth->checkIfOperationIsAllowed('list_leaves');
+        $r = $this->bxbalance_model->decide($id, $this->me(), (string) $this->input->post('decision'),
+            (string) $this->input->post('signature'), (string) $this->input->ip_address());
+        $this->flash($r, ($r['status'] ?? '') === 'approved' ? '서명하고 승인했습니다. 부여 일수에 반영됐습니다.' : '반려했습니다.');
+        redirect('balance/view/' . $id);
+    }
+}

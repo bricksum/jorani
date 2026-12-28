@@ -43,6 +43,7 @@ $bxGroups = [];
 $bxGroups[] = [lang('menu_requests_leaves'), TRUE, [
     ['leaves/counters', lang('menu_leaves_counters'), 0],
     ['leaves', lang('menu_leaves_list_requests'), 0],
+    ['balance', $bxKo ? '연차 이월·선사용' : 'Carry-over and advance', 0], // bricksum: controllers/Balance.php
 ]];
 if ($is_manager == TRUE) {
     $items = [['requests', lang('menu_validation_leaves'), (int) $requested_leaves_count]];

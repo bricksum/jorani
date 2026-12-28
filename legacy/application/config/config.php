@@ -513,6 +513,8 @@ $config['mandatory_comment_on_reject'] = $env_bool('MANDATORY_COMMENT_ON_REJECT'
 
 // Set this value to true if you want to forbid the employee to submit a leave request with a negative amount
 $config['disallow_requests_without_credit'] = $env_bool('DISALLOW_REQUESTS_WITHOUT_CREDIT', true);
+// bricksum: who approves carry-over and next-year-leave-early requests (models/Bxbalance_model.php)
+$config['bx_balance_approver_email'] = $env_str('BX_BALANCE_APPROVER_EMAIL', '');
 
 //____________________________________________________________________________
 //List of available languages. If you limit this list to one language, the list of available languages will be hidden from the login form

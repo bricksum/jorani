@@ -616,3 +616,20 @@ img[src$="assets/images/day.png"], img[src$="assets/images/morning.png"], img[sr
 .row-fluid:has(> .span2 > .label:only-child) > [class*="span"] { float: none; width: auto; margin: 0; min-height: 0; }
 .row-fluid:has(> .span2 > .label:only-child) > .span4, .row-fluid:has(> .span2 > .label:only-child) > .span6 { margin-left: auto; }
 .bx-scroll-x > table.bx-presence { border: 0; border-radius: 0; margin: 0; }
+
+/* The page guide icon (libraries/Help.php): a quiet inline button, its text in a popover. */
+.bx-help { background: none; border: 0; padding: 0 2px; vertical-align: super; color: var(--muted); cursor: pointer; line-height: 1; }
+.bx-help:hover, .bx-help:focus { color: var(--text); }
+.popover { max-width: 360px; }
+.popover-content { font-size: 13px; line-height: 1.6; }
+
+/* Carry-over / advance requests (views/balance): the signed document, signatures and the signature pad. */
+.bx-doc { white-space: normal; border: 1px solid var(--border); border-radius: var(--radius-card); padding: 16px 20px; background: var(--surface); line-height: 1.7; max-width: 760px; }
+.bx-sigs { display: flex; gap: 24px; flex-wrap: wrap; margin: 16px 0; }
+.bx-sig { min-width: 240px; }
+.bx-sig-img { display: block; max-width: 320px; border: 1px solid var(--rule); border-radius: 6px; background: #fff; }
+.bx-sig-empty { color: var(--muted); border: 1px dashed var(--rule); border-radius: 6px; padding: 24px; text-align: center; max-width: 320px; }
+.bx-sign { margin: 8px 0 12px; }
+.bx-sign-pad { display: block; width: 100%; max-width: 480px; height: auto; aspect-ratio: 3 / 1; border: 1px solid var(--border); border-radius: 6px; background: #fff; touch-action: none; cursor: crosshair; }
+.bx-sign-label { margin: 0 0 4px; font-weight: 600; }
+.bx-pill { font-size: 13px; font-weight: 500; padding: 2px 8px; border-radius: 999px; background: var(--raised); vertical-align: middle; }

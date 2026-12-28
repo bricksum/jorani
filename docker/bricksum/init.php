@@ -41,8 +41,50 @@ if ($pdo === null) {
 }
 
 $has = static fn(string $table): bool => (bool) $pdo->query('SHOW TABLES LIKE ' . $pdo->quote($table))->fetch();
+
+// bricksum: tables added after the first setup, created on every start when missing (idempotent).
+$migrate = static function () use ($pdo): void {
+    // Carry-over (이월) and next-year-leave-early (차년도 선사용) requests: models/Bxbalance_model.php.
+    $pdo->exec("CREATE TABLE IF NOT EXISTS bx_balance_requests (
+        id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        employee INT NOT NULL,
+        kind VARCHAR(16) NOT NULL,
+        days DECIMAL(5,2) NOT NULL,
+        startdate DATE NULL,
+        enddate DATE NULL,
+        reason VARCHAR(500) NOT NULL DEFAULT '',
+        status VARCHAR(16) NOT NULL DEFAULT 'pending',
+        created_at DATETIME NOT NULL,
+        decided_at DATETIME NULL,
+        decided_by INT NULL,
+        deduct_from DATE NULL,
+        notified TINYINT NOT NULL DEFAULT 0,
+        decision_notified TINYINT NOT NULL DEFAULT 0,
+        KEY bx_balance_status (status),
+        KEY bx_balance_employee (employee)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    // Electronic signatures on those requests (2026-12-28): the document as signed, and each signature as
+    // a PNG data URL with its time and address. Added one column at a time so an older table catches up.
+    $columns = [
+        'document' => "TEXT NULL",
+        'employee_signature' => "MEDIUMTEXT NULL",
+        'employee_signed_at' => "DATETIME NULL",
+        'employee_signed_ip' => "VARCHAR(45) NULL",
+        'approver_signature' => "MEDIUMTEXT NULL",
+        'approver_signed_at' => "DATETIME NULL",
+        'approver_signed_ip' => "VARCHAR(45) NULL",
+    ];
+    foreach ($columns as $name => $type) {
+        $exists = $pdo->query("SHOW COLUMNS FROM bx_balance_requests LIKE " . $pdo->quote($name))->fetch();
+        if (!$exists) {
+            $pdo->exec("ALTER TABLE bx_balance_requests ADD COLUMN `$name` $type");
+        }
+    }
+};
+
 if ($has('bricksum_init')) {
-    echo "init: database already set up, nothing to do\n";
+    $migrate();
+    echo "init: database already set up, migrations checked\n";
     exit(0);
 }
 if ($has('users')) {
@@ -67,4 +109,5 @@ if ($adminEmail !== '') {
 $pdo->exec("UPDATE users SET active = 0 WHERE login = 'jdoe'");
 $pdo->exec('CREATE TABLE bricksum_init (done_at DATETIME NOT NULL)');
 $pdo->exec('INSERT INTO bricksum_init VALUES (NOW())');
+$migrate();
 echo "init: done (administrator `jorani` has the configured password, `jdoe` is deactivated)\n";

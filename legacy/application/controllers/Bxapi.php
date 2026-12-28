@@ -194,6 +194,83 @@ class Bxapi extends MY_RestController
         $this->reply(200, $out);
     }
 
+    /** POST api/bx/balance-requests — employee, kind (carryover|advance), days, startdate, enddate, reason */
+    public function balance_create(): void
+    {
+        if (!$this->authorised()) {
+            return;
+        }
+        $employeeId = (int) $this->input->post('employee');
+        $user = $employeeId > 0 ? $this->users_model->getUsers($employeeId) : null;
+        if (empty($user) || empty($user['active'])) {
+            $this->fail(404, 'unknown_employee', 'No active user with this id.');
+            return;
+        }
+        $this->load->model('bxbalance_model');
+        $r = $this->bxbalance_model->create($employeeId, (string) $this->input->post('kind'), (float) $this->input->post('days'),
+            $this->input->post('startdate') ?: null, $this->input->post('enddate') ?: null, (string) $this->input->post('reason'));
+        if (isset($r['error'])) {
+            $this->fail(422, $r['error'], $r['message'], array_diff_key($r, ['error' => 1, 'message' => 1]));
+            return;
+        }
+        $this->reply(201, $r);
+    }
+
+    /**
+     * GET api/bx/balance-requests/feed — what the bot still has to tell: new requests for the approver and
+     * decisions for the employee. Each row carries the employee's name and e-mail.
+     */
+    public function balance_feed(): void
+    {
+        if (!$this->authorised()) {
+            return;
+        }
+        $this->load->model('bxbalance_model');
+        $approverId = $this->bxbalance_model->approverId();
+        $approver = $approverId ? $this->users_model->getUsers($approverId) : null;
+        $this->reply(200, [
+            'approver' => $approver ? ['id' => (int) $approver['id'], 'email' => $approver['email']] : null,
+            'to_approver' => $this->bxbalance_model->listing(['status' => 'pending', 'notified' => 0]),
+            'to_employee' => array_values(array_filter(
+                $this->bxbalance_model->listing(['decision_notified' => 0]), fn($r) => in_array($r['status'], ['approved', 'rejected'], true))),
+        ]);
+    }
+
+    /** POST api/bx/balance-requests/{id}/decide — approver, decision (approve|reject) */
+    public function balance_decide(int $id): void
+    {
+        if (!$this->authorised()) {
+            return;
+        }
+        $this->load->model('bxbalance_model');
+        $approverId = (int) $this->input->post('approver');
+        $r = null;
+        $this->actingAs($approverId, function () use (&$r, $id, $approverId) {
+            $r = $this->bxbalance_model->decide($id, $approverId, (string) $this->input->post('decision'));
+        });
+        if (isset($r['error'])) {
+            $code = ['unknown_request' => 404, 'not_approver' => 403, 'not_pending' => 409][$r['error']] ?? 422;
+            $this->fail($code, $r['error'], $r['message'], array_diff_key($r, ['error' => 1, 'message' => 1]));
+            return;
+        }
+        $this->reply(200, ['id' => $id] + $r);
+    }
+
+    /** POST api/bx/balance-requests/{id}/notified — which (request|decision): the bot has delivered it */
+    public function balance_notified(int $id): void
+    {
+        if (!$this->authorised()) {
+            return;
+        }
+        $this->load->model('bxbalance_model');
+        if (!$this->bxbalance_model->get($id)) {
+            $this->fail(404, 'unknown_request', 'No request with this id.');
+            return;
+        }
+        $this->bxbalance_model->markNotified($id, (string) $this->input->post('which'));
+        $this->reply(200, ['id' => $id]);
+    }
+
     /**
      * The leave model takes the acting user from the session (the history row, a comment's author); an API
      * call has no login, so the person the bot acts for stands in for the length of the change only.

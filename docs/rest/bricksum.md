@@ -45,3 +45,33 @@ page's create action and checked by the API's token endpoint. A secret saved in 
 accepted once and replaced by its hash on that use. The admin page shows `••••••` instead of the value, so
 note a secret when you create it: it cannot be read back. Checked 2026-12-28 on a local container: an old
 clear secret works and turns into a hash, a hashed one works, a wrong secret and the hash itself are refused.
+
+## Carry-over (이월) and next-year leave early (차년도 선사용), signed electronically
+
+Handbook 근무·휴가 ⑥–⑧ (Notion "휴가 기준 및 신청 방법"). Web page `/balance` (controllers/Balance.php,
+views/balance), rules in models/Bxbalance_model.php, table `bx_balance_requests` (docker/bricksum/init.php).
+One approver for both kinds: `BX_BALANCE_APPROVER_EMAIL`.
+
+- The employee signs on a canvas when making the request (status `pending`); a request made through the API
+  (the Slack bot) is `unsigned` until they sign it on its detail page. The approver signs to approve; reject
+  needs no signature. Signatures are PNG data URLs (≤300 KB, re-encoded) with time (KST) and address; the
+  document text is frozen when the request is made. `/balance/view/{id}` shows both.
+- Approval writes entitled days on the person's default (annual) leave type: carry-over +days in the next
+  contract period; advance +days now and −days in the next period. Advance is capped at 7 days outstanding
+  (approved and not yet deducted, plus unsigned and pending).
+
+| Method and path | Fields | Result |
+|---|---|---|
+| `POST /api/bx/balance-requests` | `employee`, `kind` (`carryover`/`advance`), `days` (0.5 steps), `startdate`, `enddate`, `reason` | `201 {"id", "status": "unsigned", "credit"}`; 422 `invalid_input`, `exceeds_balance`, `advance_limit`, `no_contract` |
+| `GET /api/bx/balance-requests/feed` | | `{"approver", "to_approver": [signed, not yet announced], "to_employee": [decided, not yet announced]}` |
+| `POST /api/bx/balance-requests/{id}/decide` | `approver`, `decision` | only `reject` works here (approve needs a drawn signature: 422 `signature_required`); 403 `not_approver`, 409 `not_pending` |
+| `POST /api/bx/balance-requests/{id}/notified` | `which` (`request`/`decision`) | marks the announcement done |
+
+Checked 2026-12-28 on a local container: API limits and errors; in a browser, an employee signs and requests,
+the approver signs and approves (both signatures on the detail page, +1 / −1 entitled days written), and an
+unsigned request is signed later from its detail page.
+
+## Page guides
+
+The question-mark icon on each page opens a short Korean guide in place (libraries/Help.php), instead of
+linking to jorani.org's English pages; all 32 page keys have a text.

@@ -68,6 +68,16 @@
     });
   }
 </script>
+<script>
+  // bricksum: the page guide behind the question-mark icon (libraries/Help.php) opens in place.
+  jQuery(function ($) {
+    $('[data-bx-help]').popover({ trigger: 'click', placement: 'bottom', html: false, container: 'body' });
+    $(document).on('click', function (e) {
+      if (!$(e.target).closest('[data-bx-help], .popover').length) $('[data-bx-help]').popover('hide');
+    });
+    $(document).on('keyup', function (e) { if (e.keyCode === 27) $('[data-bx-help]').popover('hide'); });
+  });
+</script>
 <?php echo debugbar_footer(); ?>
 </body>
 

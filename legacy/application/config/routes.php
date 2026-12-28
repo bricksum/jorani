@@ -269,6 +269,16 @@ $route['api/bx/leaves']['POST'] = 'bxapi/request';
 $route['api/bx/leaves/(:num)/cancel']['POST'] = 'bxapi/cancel/$1';
 $route['api/bx/leaves/(:num)/decide']['POST'] = 'bxapi/decide/$1';
 $route['api/bx/users/(:num)/types']['GET'] = 'bxapi/types/$1';
+$route['api/bx/balance-requests']['POST'] = 'bxapi/balance_create';
+$route['api/bx/balance-requests/feed']['GET'] = 'bxapi/balance_feed';
+$route['api/bx/balance-requests/(:num)/decide']['POST'] = 'bxapi/balance_decide/$1';
+$route['api/bx/balance-requests/(:num)/notified']['POST'] = 'bxapi/balance_notified/$1';
+// bricksum: the web page for the same requests (controllers/Balance.php)
+$route['balance'] = 'balance/index';
+$route['balance/create']['POST'] = 'balance/create';
+$route['balance/decide/(:num)']['POST'] = 'balance/decide/$1';
+$route['balance/view/(:num)'] = 'balance/view/$1';
+$route['balance/sign/(:num)']['POST'] = 'balance/sign/$1';
 $route['api/doc'] = 'api/doc';
 $route['api/token'] = 'api/token';
 $route['api/contracts/(:num)'] = 'api/contracts/$1';
