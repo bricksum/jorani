@@ -37,3 +37,11 @@ are recorded with the acting person as author (history, a rejection's comment).
 
 Checked 2026-12-28 against a local container (MySQL 8.4, days off and a 2-day balance seeded): 26 cases,
 one per row above plus the successful paths; a decide response's session cookie does not sign anyone in.
+
+## OAuth client secrets are stored hashed
+
+`core/MY_Controller.php`: `oauth_clients.client_secret` holds `bcrypt(sha256(secret))`, written by the admin
+page's create action and checked by the API's token endpoint. A secret saved in clear before this change is
+accepted once and replaced by its hash on that use. The admin page shows `••••••` instead of the value, so
+note a secret when you create it: it cannot be read back. Checked 2026-12-28 on a local container: an old
+clear secret works and turns into a hash, a hashed one works, a wrong secret and the hash itself are refused.

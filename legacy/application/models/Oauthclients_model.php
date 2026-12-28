@@ -62,7 +62,7 @@ class OAuthClients_model extends CI_Model
         $userId = ($this->input->post('user_id') === FALSE) ? NULL : $this->input->post('user_id');
         $data = array(
             'client_id' => $this->input->post('client_id'),
-            'client_secret' => $this->input->post('client_secret'),
+            'client_secret' => bx_client_secret_hash((string) $this->input->post('client_secret')), // bricksum: never in clear
             'redirect_uri' => $this->input->post('redirect_uri')
         );
         if ($grantTypes != '')

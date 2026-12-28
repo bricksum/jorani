@@ -43,7 +43,8 @@
                                             class="mdi mdi-delete nolink"></i></a>
                                     &nbsp;<?php echo $client['client_id']; ?>
                                 </td>
-                                <td><?php echo $client['client_secret']; ?></td>
+                                <td><?php // bricksum: the stored value is a hash (core/MY_Controller.php); show only its state
+                                echo bx_client_secret_is_hash($client['client_secret']) ? '••••••' : (empty($client['client_secret']) ? '' : '(old, hashed at next use)'); ?></td>
                                 <td><?php echo $client['redirect_uri']; ?></td>
                                 <td><?php echo $client['grant_types']; ?></td>
                                 <td><?php echo $client['scope']; ?></td>
@@ -209,7 +210,7 @@
                     "<a href='#' class='confirm-delete' data-id='" + $('#client_id').val() + "' title='<?php echo lang('admin_oauthclients_thead_tip_delete'); ?>'><i class='icon-trash'></i></a>" +
                     "&nbsp;" + $('#client_id').val() + "" +
                     "</td>" +
-                    "<td>" + $('#client_secret').val() + "</td>" +
+                    "<td>••••••</td>" +
                     "<td>" + $('#redirect_uri').val() + "</td>" +
                     "<td>" + $('#grant_types').val() + "</td>" +
                     "<td>" + $('#scope').val() + "</td>" +
