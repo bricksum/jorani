@@ -215,7 +215,7 @@ class Bxbalance_model extends CI_Model
      * Validate and store a request. Returns ['id' => int] or ['error' => code, 'message' => text, ...].
      */
     public function create(int $employeeId, string $kind, float $days, ?string $startdate, ?string $enddate, string $reason,
-                           ?string $signature = null, string $ip = ''): array
+                           ?string $signature = null, string $ip = '', ?int $draftedBy = null): array
     {
         if (!in_array($kind, self::KINDS, true)) {
             return ['error' => 'invalid_input', 'message' => 'kind is carryover or advance.'];
@@ -263,6 +263,7 @@ class Bxbalance_model extends CI_Model
             'reason' => mb_substr(trim(strip_tags($reason)), 0, 500), 'status' => $signed ? 'pending' : 'unsigned',
             'created_at' => self::now(),
             'document' => $this->document($kind, $user, $days, $startdate, $enddate, $periods, $outstandingBefore),
+            'drafted_by' => $draftedBy,
         ];
         if ($signed) {
             $row += ['employee_signature' => $signed, 'employee_signed_at' => self::now(), 'employee_signed_ip' => substr($ip, 0, 45)];
@@ -298,7 +299,7 @@ class Bxbalance_model extends CI_Model
         $this->db->insert('bx_balance_requests', [
             'employee' => $employeeId, 'kind' => 'settlement', 'days' => $days, 'reason' => '', 'status' => 'unsigned',
             'created_at' => self::now(), 'daily_wage' => $dailyWage, 'amount' => $amount, 'pay_target' => $payTarget,
-            'resign_date' => $resignDate,
+            'resign_date' => $resignDate, 'drafted_by' => $authorId,
             'document' => $this->document('settlement', $user, $days, null, null, null, 0.0, $settlement),
         ]);
         return ['id' => (int) $this->db->insert_id(), 'status' => 'unsigned', 'amount' => $amount];
@@ -358,7 +359,7 @@ class Bxbalance_model extends CI_Model
     {
         $this->db->select('r.id, r.employee, r.kind, r.days, r.startdate, r.enddate, r.reason, r.status, r.created_at, r.decided_at, r.decided_by,'
             . ' r.deduct_from, r.notified, r.decision_notified, r.employee_signed_at, r.approver_signed_at, r.employee_hash, r.approver_hash,'
-            . ' r.amount, u.firstname, u.lastname, u.email')
+            . ' r.amount, r.drafted_by, r.sign_notified, u.firstname, u.lastname, u.email')
             ->from('bx_balance_requests r')
             ->join('users u', 'u.id = r.employee')->order_by('r.id', 'desc')->limit($limit);
         foreach ($where as $k => $v) {
@@ -434,7 +435,7 @@ class Bxbalance_model extends CI_Model
 
     public function markNotified(int $id, string $which): void
     {
-        $column = $which === 'decision' ? 'decision_notified' : 'notified';
+        $column = ['decision' => 'decision_notified', 'sign' => 'sign_notified'][$which] ?? 'notified';
         $this->db->where('id', $id)->update('bx_balance_requests', [$column => 1]);
     }
 }

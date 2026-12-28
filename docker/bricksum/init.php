@@ -80,6 +80,9 @@ $migrate = static function () use ($pdo): void {
         'amount' => "INT NULL",
         'pay_target' => "VARCHAR(100) NULL",
         'resign_date' => "DATE NULL",
+        // A form HR or the approver filled in and sent to the employee to sign, and whether the bot told them.
+        'drafted_by' => "INT NULL",
+        'sign_notified' => "TINYINT NOT NULL DEFAULT 0",
     ];
     // What the Slack bot has already announced from the diagnostic page (one row per kind and record).
     $pdo->exec("CREATE TABLE IF NOT EXISTS bx_notified (

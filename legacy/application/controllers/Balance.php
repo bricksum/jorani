@@ -78,8 +78,10 @@ class Balance extends CI_Controller
             'mine' => $this->bxbalance_model->listing(['employee' => $me]),
             'is_approver' => $approverId !== null && $approverId === $me,
             'all' => $this->seesAll() ? $this->bxbalance_model->listing() : [],
-            'people' => $approverId !== null && $approverId === $me
-                ? $this->db->select('id, firstname, lastname')->where('active', 1)->order_by('id')->get('users')->result_array() : [],
+            'people' => $this->seesAll()
+                ? $this->db->select('id, firstname, lastname')->where('active', 1)->where('id !=', $me)->order_by('id')->get('users')->result_array() : [],
+            'sees_all' => $this->seesAll(),
+            'to_sign' => $this->bxbalance_model->listing(['employee' => $me, 'status' => 'unsigned']),
             'approver_set' => $approverId !== null,
         ]);
     }
@@ -119,6 +121,29 @@ class Balance extends CI_Controller
             'can_decide' => $req['status'] === 'pending' && $approverId === $this->me() && (int) $req['employee'] !== $this->me(),
             'seal' => $this->bxbalance_model->verify($req),
         ]);
+    }
+
+    /**
+     * HR, an administrator or the approver fills in a carry-over or advance form for an employee and sends it:
+     * it waits as "unsigned" on the employee's page (and the bot DMs them) until they read and sign it.
+     */
+    public function draft(): void
+    {
+        $this->auth->checkIfOperationIsAllowed('list_leaves');
+        if (!$this->seesAll()) {
+            $this->flash(['error' => 'not_approver'], '');
+            redirect('balance');
+        }
+        $employee = (int) $this->input->post('employee');
+        if ($employee === $this->me()) {
+            $this->flash(['error' => 'invalid_input'], ''); // one's own request is made with the form above
+            redirect('balance');
+        }
+        $r = $this->bxbalance_model->create($employee, (string) $this->input->post('kind'), (float) $this->input->post('days'),
+            $this->input->post('startdate') ?: null, $this->input->post('enddate') ?: null, (string) $this->input->post('reason'),
+            null, '', $this->me());
+        $this->flash($r, '신청서를 작성해 보냈습니다. 직원이 jorani에서 확인하고 서명하면 승인 단계로 넘어갑니다.');
+        redirect(isset($r['id']) ? 'balance/view/' . (int) $r['id'] : 'balance');
     }
 
     /** The approver drafts a settlement consent for a leaving employee (amount fixed now). */

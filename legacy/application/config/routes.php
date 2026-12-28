@@ -282,6 +282,7 @@ $route['balance/decide/(:num)']['POST'] = 'balance/decide/$1';
 $route['balance/view/(:num)'] = 'balance/view/$1';
 $route['balance/sign/(:num)']['POST'] = 'balance/sign/$1';
 $route['balance/settlement']['POST'] = 'balance/settlement';
+$route['balance/draft']['POST'] = 'balance/draft';
 $route['balance/decline/(:num)']['POST'] = 'balance/decline/$1';
 $route['api/doc'] = 'api/doc';
 $route['api/token'] = 'api/token';

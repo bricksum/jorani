@@ -40,6 +40,18 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days, $when
   <li>선사용 신청서는 임금 공제 동의가 아닙니다. 퇴직 때 충당되지 않은 일수가 있으면 금액을 정한 정산 동의서를 따로 받으며, 동의하지 않으면 전액 지급 후 반환합니다.</li>
   <li>종이 양식 대신 여기서 전자서명합니다. 서명된 문서는 해시로 봉인되어 보관되고, 각 신청을 누르면 문서·서명·봉인 확인 결과를 볼 수 있습니다.</li>
 </ul>
+<?php if ($to_sign) { ?>
+<div class="bx-tosign">
+  <h3>서명할 문서 <span class="bx-count"><?php echo count($to_sign); ?></span></h3>
+  <p class="muted">인사담당이 작성해 보냈거나 Slack에서 시작한 문서입니다. 내용을 확인하고 서명하세요.</p>
+  <ul>
+  <?php foreach ($to_sign as $r) { ?>
+    <li><a class="btn btn-primary btn-small" href="<?php echo base_url() . 'balance/view/' . (int) $r['id']; ?>">확인하고 서명</a>
+      #<?php echo (int) $r['id']; ?> <?php echo $kind[$r['kind']] ?? html_escape($r['kind']); ?> · <?php echo $days($r['days']); ?><?php echo $r['kind'] === 'settlement' && $r['amount'] ? ' · ' . number_format((int) $r['amount']) . '원' : ''; ?> · <?php echo html_escape(substr($r['created_at'], 0, 10)); ?></li>
+  <?php } ?>
+  </ul>
+</div>
+<?php } ?>
 <?php if (!$approver_set) { ?><div class="alert">승인자가 설정되지 않아 신청을 처리할 수 없습니다. 관리자에게 알려주세요.</div><?php } ?>
 
 <h3>신청</h3>
@@ -59,6 +71,20 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days, $when
   <?php $this->load->view('balance/_pad', ['pad_label' => '신청자 서명']); ?>
   <button type="submit" class="btn btn-primary">서명하고 신청</button>
 <?php echo form_close(); ?>
+
+<?php if ($sees_all) { ?>
+<h3>신청서 작성해서 보내기</h3>
+<p class="muted">직원 대신 이월 합의서나 차년도 선사용 신청서를 작성해 보냅니다. 직원의 jorani 「연차 이월·선사용」 화면 맨 위 "서명할 문서"에 나타나고 Slack DM이 갑니다. 직원이 서명하면 승인 단계로 넘어갑니다.</p>
+<?php echo form_open('balance/draft', ['class' => 'form-inline']); ?>
+  <select name="employee" required aria-label="직원"><?php foreach ($people as $p) { ?><option value="<?php echo (int) $p['id']; ?>"><?php echo html_escape(bx_fullname($p['firstname'], $p['lastname'])); ?></option><?php } ?></select>
+  <select name="kind" required aria-label="종류"><option value="advance">차년도 선사용</option><option value="carryover">이월</option></select>
+  <input type="number" name="days" min="0.5" max="25" step="0.5" value="1" class="input-mini" required aria-label="일수"> 일
+  <input type="date" name="startdate" aria-label="사용할 날짜(선사용)">
+  <input type="date" name="enddate" aria-label="종료일(선사용)">
+  <input type="text" name="reason" maxlength="500" class="input-large" placeholder="사유·근거(예: 종이 신청서 링크)">
+  <button type="submit" class="btn">작성해서 보내기</button>
+<?php echo form_close(); ?>
+<?php } ?>
 
 <?php if ($is_approver) { ?>
 <h3>퇴직 정산 동의서 작성</h3>
