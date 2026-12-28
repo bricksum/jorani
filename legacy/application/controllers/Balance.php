@@ -121,7 +121,7 @@ class Balance extends CI_Controller
             'employee' => $this->users_model->getUsers((int) $req['employee']),
             'approver' => $req['decided_by'] ? $this->users_model->getUsers((int) $req['decided_by']) : null,
             'can_sign' => $req['status'] === 'unsigned' && (int) $req['employee'] === $this->me(),
-            'can_decide' => $req['status'] === 'pending' && $approverId === $this->me() && (int) $req['employee'] !== $this->me(),
+            'can_decide' => $req['status'] === 'pending' && $approverId === $this->me(), // own requests too (제12항)
             'seal' => $this->bxbalance_model->verify($req),
         ]);
     }

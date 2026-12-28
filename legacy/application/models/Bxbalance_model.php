@@ -404,9 +404,8 @@ class Bxbalance_model extends CI_Model
         if ($approverId <= 0 || $approverId !== $this->approverId()) {
             return ['error' => 'not_approver', 'message' => 'Only the configured approver decides these requests.'];
         }
-        if ((int) $req['employee'] === $approverId) {
-            return ['error' => 'not_approver', 'message' => 'Nobody decides their own request.'];
-        }
+        // The approver may decide their own request: the CEO delegated the company's signature to them
+        // (handbook 제12항, operator decision 2026-12-28), so both signatures on such a document are theirs.
         if ($req['kind'] === 'settlement') {
             return ['error' => 'not_pending', 'message' => 'A settlement consent is answered by the employee.', 'status' => $req['status']];
         }
