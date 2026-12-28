@@ -71,6 +71,14 @@
 <script>
   // bricksum: the page guide behind the question-mark icon (libraries/Help.php) opens in place.
   jQuery(function ($) {
+    // A page's one-line description right under its heading goes into the guide too, shown on click only.
+    $('h2, h3').has('[data-bx-help]').each(function () {
+      var help = $(this).find('[data-bx-help]').first(), next = $(this).next('p');
+      if (!next.length || next.find('input, select, textarea, button, form, a').length) return;
+      var text = $.trim(next.text());
+      if (text) help.attr('data-content', text + '\n\n' + help.attr('data-content'));
+      next.remove();
+    });
     $('[data-bx-help]').popover({ trigger: 'click', placement: 'bottom', html: false, container: 'body' });
     $(document).on('click', function (e) {
       if (!$(e.target).closest('[data-bx-help], .popover').length) $('[data-bx-help]').popover('hide');

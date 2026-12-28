@@ -621,7 +621,7 @@ img[src$="assets/images/day.png"], img[src$="assets/images/morning.png"], img[sr
 .bx-help { background: none; border: 0; padding: 0 2px; vertical-align: super; color: var(--muted); cursor: pointer; line-height: 1; }
 .bx-help:hover, .bx-help:focus { color: var(--text); }
 .popover { max-width: 360px; }
-.popover-content { font-size: 13px; line-height: 1.6; }
+.popover-content { font-size: 13px; line-height: 1.6; white-space: pre-line; }
 
 /* Carry-over / advance requests (views/balance): the signed document, signatures and the signature pad. */
 .bx-doc { white-space: normal; border: 1px solid var(--border); border-radius: var(--radius-card); padding: 16px 20px; background: var(--surface); line-height: 1.7; max-width: 760px; }
