@@ -264,6 +264,11 @@ $route['reports'] = 'reports';
 
 //_______________________________________________
 //HTTP API
+// bricksum: the Slack bot's endpoints, which act for one identified person (controllers/Bxapi.php)
+$route['api/bx/leaves']['POST'] = 'bxapi/request';
+$route['api/bx/leaves/(:num)/cancel']['POST'] = 'bxapi/cancel/$1';
+$route['api/bx/leaves/(:num)/decide']['POST'] = 'bxapi/decide/$1';
+$route['api/bx/users/(:num)/types']['GET'] = 'bxapi/types/$1';
 $route['api/doc'] = 'api/doc';
 $route['api/token'] = 'api/token';
 $route['api/contracts/(:num)'] = 'api/contracts/$1';
