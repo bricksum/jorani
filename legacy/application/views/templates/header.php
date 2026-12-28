@@ -19,7 +19,7 @@
     <link href="<?php echo base_url(); ?>assets/bootstrap/css/bootstrap-responsive.min.css" rel="stylesheet">
     <link rel="stylesheet" href="<?php echo base_url(); ?>assets/dist/legacy.css">
     <?php // bricksum: the restyle (tokens, shell, tables, forms, status pills); everything upstream stays underneath ?>
-    <link rel="stylesheet" href="<?php echo base_url(); ?>assets/css/bricksum.css?v=10">
+    <link rel="stylesheet" href="<?php echo base_url(); ?>assets/css/bricksum.css?v=11">
     <?php CI_Controller::get_instance()->load->helper('language');
     $this->lang->load('global', $language); ?>
     <!--[if lte IE 9]>
@@ -27,6 +27,8 @@
     alert("<?php echo lang('global_msg_old_browser'); ?>");
     </script>
     <![endif]-->
+    <?php // bricksum: a page shown inside the employee popup drops the sidebar and top bar (bricksum.css) ?>
+    <script>if (window.self !== window.top) document.documentElement.className += ' bx-embed';</script>
     <script type="text/javascript" src="<?php echo base_url(); ?>assets/dist/legacy.js"></script>
     <script type="text/javascript" src="<?php echo base_url(); ?>assets/bootstrap/js/bootstrap.min.js"></script>
     <link rel="icon" type="image/x-icon" href="<?php echo base_url(); ?>assets/favicon.ico" sizes="32x32">

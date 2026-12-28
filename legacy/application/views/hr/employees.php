@@ -299,7 +299,8 @@
 </div>
 
 <?php // bricksum: a popup per person, opened by clicking their name (also double-click and
-      // right-click): the actions in a sidebar on the left, their details on the right. Upstream showed an untitled list that only
+      // right-click): the actions in a sidebar on the left, their details on the right, and the page an
+      // action opens shown below the details, in the popup. Upstream showed an untitled list that only
       // opened on right-click or double-click, and kept the first person's id in its links. ?>
 <div class="modal hide fade bx-actions bx-person" id="frmContextMenu" aria-labelledby="bxContextName">
     <div class="modal-header">
@@ -338,6 +339,7 @@
             <dt><?php echo lang('hr_employees_thead_contract'); ?></dt><dd data-field="contract"></dd>
             <dt><?php echo lang('hr_employees_thead_datehired'); ?></dt><dd data-field="datehired"></dd>
         </dl>
+        <div class="bx-person-frame"><iframe id="bxPersonFrame" title=""></iframe></div>
         </section>
     </div>
 </div>
@@ -609,8 +611,28 @@ if ($language_code != 'en') { ?>
             $('.context').each(function () { // bricksum: built from the template each time, so the id is this row's
                 $(this).attr('href', $(this).attr('data-href').replace("{id}", id));
             });
+            $('#frmContextMenu').removeClass('bx-person-open').find('.context').removeClass('active');
+            $('#bxPersonFrame').attr('src', 'about:blank');
             $("#frmContextMenu").modal('show');
         }
+
+        // bricksum: an action opens its page below the details instead of leaving the list
+        $(document).on('click', '#frmContextMenu .context', function (e) {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; // a new tab stays a new tab
+            e.preventDefault();
+            $('#frmContextMenu .context').removeClass('active');
+            $(this).addClass('active');
+            $('#bxPersonFrame').attr('title', $.trim($(this).text())).attr('src', this.href);
+            $('#frmContextMenu').addClass('bx-person-open');
+        });
+        $('#bxPersonFrame').on('load', function () {
+            try { // a save that returns to this list (users/edit?source=hr/employees): close and refresh instead
+                if (/\/hr\/employees\/?$/.test(this.contentWindow.location.pathname)) {
+                    $('#frmContextMenu').modal('hide');
+                    oTable.ajax.reload(null, false);
+                }
+            } catch (err) { /* another origin: leave it */ }
+        });
 
         $(document).on('click', '.bx-row-open', function (e) {
             e.preventDefault();
