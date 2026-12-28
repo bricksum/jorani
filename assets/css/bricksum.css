@@ -687,3 +687,10 @@ img[src$="assets/images/day.png"], img[src$="assets/images/morning.png"], img[sr
 .bx-rules-body h4 { font-size: 14px; margin: 14px 0 4px; }
 
 .bx-preview { white-space: pre-line; font-size: 13px; max-height: 360px; overflow-y: auto; }
+
+.bx-card-wide { grid-column: span 1; min-width: 260px; }
+.bx-periods { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 6px 0 0; font-size: 14px; }
+.bx-periods dt { color: var(--muted); font-weight: 400; }
+.bx-periods dd { margin: 0; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bx-kind-periods { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); line-height: 1.6; font-variant-numeric: tabular-nums; }
+.bx-cards { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }

@@ -430,7 +430,9 @@ class Bxbalance_model extends CI_Model
         }
         $this->db->trans_start();
         if ($decision === 'approve') {
-            $periods = $this->periods($employeeId);
+            // The periods the employee signed for (the document names them), not the ones of the approval day:
+            // an approval after a hire anniversary must not move the days by a year.
+            $periods = $this->periods($employeeId, substr((string) $req['created_at'], 0, 10));
             if ($periods === null) {
                 $this->db->trans_complete();
                 return ['error' => 'no_contract', 'message' => 'The person has no contract.'];

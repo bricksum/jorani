@@ -32,7 +32,11 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days) { ?>
   <div class="bx-card"><p class="bx-card-label">지금 쓸 수 있는 연차</p><p class="bx-card-value"><?php echo $days($credit); ?></p></div>
   <div class="bx-card"><p class="bx-card-label">차년도 선사용 누적 (한도 <?php echo $days($limit); ?>)</p><p class="bx-card-value"><?php echo $days($outstanding); ?></p><p class="bx-card-note">진행 중인 신청 포함</p></div>
   <?php if ($periods) { ?>
-  <div class="bx-card"><p class="bx-card-label">이번 연차 기간 (입사일 기준)</p><p class="bx-card-value bx-card-small"><?php echo html_escape($periods[0] . ' ~ ' . $periods[1]); ?></p><p class="bx-card-note">다음 기간 <?php echo html_escape($periods[2] . ' ~ ' . $periods[3]); ?></p></div>
+  <div class="bx-card bx-card-wide"><p class="bx-card-label">연차 기간 <span class="muted">(입사일 기준)</span></p>
+    <dl class="bx-periods">
+      <dt>이번</dt><dd><?php echo html_escape($periods[0]); ?> ~ <?php echo html_escape($periods[1]); ?></dd>
+      <dt>다음</dt><dd><?php echo html_escape($periods[2]); ?> ~ <?php echo html_escape($periods[3]); ?></dd>
+    </dl></div>
   <?php } ?>
   <div class="bx-card"><p class="bx-card-label">승인자</p><p class="bx-card-value bx-card-small"><?php echo $approver_name !== '' ? html_escape($approver_name) : '미지정'; ?></p><p class="bx-card-note">핸드북 제12항 대표 위임</p></div>
 </div>
@@ -61,10 +65,10 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days) { ?>
       <legend>무엇을 신청하나요?</legend>
       <label class="bx-kind-option"><input type="radio" name="kind" value="advance" checked>
         <span><strong>차년도 선사용</strong> — 다음 연차 기간의 연차를 <strong>이번 연차 기간으로 당겨</strong> 씁니다 (누적 7일까지)<br>
-        <span class="muted">이번 연차 기간 <?php echo $periods ? html_escape($periods[0] . ' ~ ' . $periods[1]) : '이번 기간'; ?> ← 다음 연차 기간 <?php echo $periods ? html_escape($periods[2] . ' ~ ' . $periods[3]) : '다음 기간'; ?></span></span></label>
+        <span class="bx-kind-periods">다음 연차 기간 <?php echo $periods ? html_escape($periods[2] . ' ~ ' . $periods[3]) : ''; ?>의 연차를<br>이번 연차 기간 <?php echo $periods ? html_escape($periods[0] . ' ~ ' . $periods[1]) : ''; ?>에 사용</span></span></label>
       <label class="bx-kind-option"><input type="radio" name="kind" value="carryover">
         <span><strong>이월</strong> — 이번 연차 기간에 남은 연차를 수당 대신 <strong>다음 연차 기간으로 넘깁니다</strong><br>
-        <span class="muted">이번 연차 기간 <?php echo $periods ? html_escape($periods[0] . ' ~ ' . $periods[1]) : '이번 기간'; ?> → 다음 연차 기간 <?php echo $periods ? html_escape($periods[2] . ' ~ ' . $periods[3]) : '다음 기간'; ?></span></span></label>
+        <span class="bx-kind-periods">이번 연차 기간 <?php echo $periods ? html_escape($periods[0] . ' ~ ' . $periods[1]) : ''; ?>의 남은 연차를<br>다음 연차 기간 <?php echo $periods ? html_escape($periods[2] . ' ~ ' . $periods[3]) : ''; ?>까지 사용</span></span></label>
     </fieldset>
     <div class="bx-field">
       <label for="bxDays"><span data-for="advance">이번 연차 기간으로 당겨 쓸 일수</span><span data-for="carryover" hidden>다음 연차 기간으로 넘길 일수</span></label>
