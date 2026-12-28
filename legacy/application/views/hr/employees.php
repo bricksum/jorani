@@ -709,7 +709,12 @@ if ($language_code != 'en') { ?>
         oTable = $('#users').DataTable({
             "ajax": '<?php echo base_url(); ?>hr/employees/entity/' + entity + '/' + includeChildren + '/' + filterActive + '/' + filterDate,
             columns: [
-                { data: "id" },
+                { // bricksum: a ○/● mark in front of the id shows whether the row is selected (bricksum.css)
+                    data: "id",
+                    render: function (data, type) {
+                        return type === 'display' ? '<span class="bx-sel" aria-hidden="true"></span>' + parseInt(data, 10) : data;
+                    }
+                },
                 // bricksum: the name opens the person's side panel (also double-click and right-click)
                 { data: "firstname", render: bxNameLink },
                 { data: "lastname", render: bxNameLink },
