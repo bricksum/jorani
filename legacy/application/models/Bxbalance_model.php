@@ -180,13 +180,30 @@ class Bxbalance_model extends CI_Model
         return $row ? (int) $row['id'] : null;
     }
 
-    /** [current period start, end, next period start, end] for this person today, or null without a contract. */
+    /**
+     * [current period start, end, next period start, end] for this person on $refDate. Leave is granted from the
+     * hire date (handbook ⑬, operator 2026-12-28): a period runs from a hire anniversary for one year. Without a
+     * hire date, the contract's yearly period as before; null when neither exists.
+     */
     public function periods(int $employeeId, ?string $refDate = null): ?array
     {
+        $ref = new DateTime($refDate ?? self::now('Y-m-d'));
+        $user = $this->db->select('datehired')->where('id', $employeeId)->get('users')->row_array();
+        if (!empty($user['datehired']) && $user['datehired'] !== '0000-00-00') {
+            $hired = new DateTime($user['datehired']);
+            $start = clone $hired;
+            while ((clone $start)->modify('+1 year') <= $ref) {
+                $start->modify('+1 year');
+            }
+            $end = (clone $start)->modify('+1 year')->modify('-1 day');
+            $nextStart = (clone $start)->modify('+1 year');
+            $nextEnd = (clone $start)->modify('+2 years')->modify('-1 day');
+            return [$start->format('Y-m-d'), $end->format('Y-m-d'), $nextStart->format('Y-m-d'), $nextEnd->format('Y-m-d')];
+        }
         $this->load->model('contracts_model');
         $start = '';
         $end = '';
-        if ($this->contracts_model->getBoundaries($employeeId, $start, $end, $refDate ?? self::now('Y-m-d')) !== true) {
+        if ($this->contracts_model->getBoundaries($employeeId, $start, $end, $ref->format('Y-m-d')) !== true) {
             return null;
         }
         $next = fn(string $d) => (new DateTime($d))->modify('+1 year')->format('Y-m-d');

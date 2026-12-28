@@ -83,6 +83,9 @@ class Balance extends CI_Controller
             'sees_all' => $this->seesAll(),
             'to_sign' => $this->bxbalance_model->listing(['employee' => $me, 'status' => 'unsigned']),
             'approver_set' => $approverId !== null,
+            'periods' => $this->bxbalance_model->periods($me),
+            'approver_name' => $approverId ? (function ($u) { return $u ? bx_fullname($u['firstname'], $u['lastname']) : ''; })(
+                $this->db->select('firstname, lastname')->where('id', $approverId)->get('users')->row_array()) : '',
         ]);
     }
 
