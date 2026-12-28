@@ -1,11 +1,11 @@
 <?php
 /**
- * bricksum: the handbook clauses these forms rest on (Notion 「근무·휴가」, 개정안 2026-12-28, 의견 청취 중).
+ * bricksum: the handbook clauses these forms rest on (Notion 「근무·휴가」, 2026-12-28 개정).
  * Keep in step with the Notion page; the operator's notes have the before/after comparison.
  */
 ?>
 <details class="bx-rules">
-  <summary>관련 규정 보기 — 직원 핸드북 「근무·휴가」 제6~8항, 제11~13항 <span class="muted">(2026-12-28 개정안, 의견 청취 중)</span></summary>
+  <summary>관련 규정 보기 — 직원 핸드북 「근무·휴가」 제6~8항, 제11~13항 <span class="muted">(2026-12-28 개정)</span></summary>
   <div class="bx-rules-body">
     <h4>제6항 연차 이월</h4>
     <p>사원은 휴가의 사용기간이 만료되기 전에 회사와 서면으로 합의하여, 미사용 휴가에 대한 수당을 지급받는 대신 그 휴가를 다음 1년간 이월하여 사용할 수 있다. 이월은 사원의 선택이며, 회사는 이월을 요구하지 아니하고 이월하지 아니한 사원에게 불이익을 주지 아니한다. 이월 대상 일수와 사용기간은 합의로 정한다. 이월한 휴가를 정해진 기간 내에 사용하지 못하거나 퇴직으로 사용할 수 없게 된 경우 회사는 미사용 일수에 대한 수당을 지급한다. 이월한 휴가는 새로 발생한 휴가보다 먼저 사용한 것으로 본다.</p>
