@@ -711,6 +711,7 @@ if ($language_code != 'en') { ?>
             columns: [
                 { // bricksum: a ○/● mark in front of the id shows whether the row is selected (bricksum.css)
                     data: "id",
+                    className: "bx-center",
                     render: function (data, type) {
                         return type === 'display' ? '<span class="bx-sel" aria-hidden="true"></span>' + parseInt(data, 10) : data;
                     }
@@ -722,7 +723,7 @@ if ($language_code != 'en') { ?>
                 { data: "entity" },
                 { data: "contract" },
                 { data: "manager_name" },
-                { data: "identifier" },
+                { data: "identifier", className: "bx-center" },
                 {
                     data: 'datehired',
                     render: {

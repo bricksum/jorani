@@ -635,7 +635,7 @@ img[src$="assets/images/day.png"], img[src$="assets/images/morning.png"], img[sr
 .bx-pill { font-size: 13px; font-weight: 500; padding: 2px 8px; border-radius: 999px; background: var(--raised); vertical-align: middle; }
 
 /* Employee list: the selection mark in the id cell, the same ○/● as the selection menu, and the id centred. */
-#users th:first-child, #users td:first-child { text-align: center; white-space: nowrap; }
+#users th.bx-center, #users td.bx-center { text-align: center; white-space: nowrap; }
 .bx-sel { display: inline-block; width: 1.2em; margin-right: 6px; color: var(--muted); }
 .bx-sel::before { content: "○"; }
 #users tr.selected .bx-sel { color: var(--text); }
