@@ -298,14 +298,23 @@
     </div>
 </div>
 
-<?php // bricksum: the row's actions as a titled, grouped menu. Upstream showed an untitled list that
-      // only opened on right-click or double-click, and kept the first person's id in its links. ?>
-<div class="modal hide fade bx-actions" id="frmContextMenu">
+<?php // bricksum: a side panel per person, opened by clicking their name (also double-click and
+      // right-click): their details, then the actions grouped. Upstream showed an untitled list that only
+      // opened on right-click or double-click, and kept the first person's id in its links. ?>
+<div class="modal hide fade bx-actions bx-drawer" id="frmContextMenu" aria-labelledby="bxContextName">
     <div class="modal-header">
         <button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button>
         <h3 id="bxContextName"></h3>
     </div>
     <div class="modal-body">
+        <dl class="bx-drawer-info">
+            <dt><?php echo lang('hr_employees_thead_email'); ?></dt><dd data-field="email"></dd>
+            <dt><?php echo lang('hr_employees_thead_entity'); ?></dt><dd data-field="entity"></dd>
+            <dt><?php echo lang('hr_employees_thead_position'); ?></dt><dd data-field="position"></dd>
+            <dt><?php echo lang('hr_employees_thead_manager'); ?></dt><dd data-field="manager_name"></dd>
+            <dt><?php echo lang('hr_employees_thead_contract'); ?></dt><dd data-field="contract"></dd>
+            <dt><?php echo lang('hr_employees_thead_datehired'); ?></dt><dd data-field="datehired"></dd>
+        </dl>
         <div class="bx-actions-group">
             <p><?php echo $language_code === 'ko' ? '휴가' : 'Leave'; ?></p>
             <a class="context" href="#" data-href="<?php echo base_url(); ?>hr/leaves/create/{id}"><i class="mdi mdi-file-plus nolink"></i><?php echo lang('hr_employees_thead_link_create_leave'); ?></a>
@@ -582,8 +591,14 @@ if ($language_code != 'en') { ?>
         //Handle links clicked into the context menu popup
         function handleLinksInContextMenu(e) {
             var row = $(e.target).closest("tr");
-            id = String(row.find('.bx-row-menu').attr('data-id') || row.find('td:eq(0)').text()).trim(); // the button now carries a label, so the cell's text is not the id alone
+            id = String(row.find('.bx-row-open').attr('data-id') || row.find('td:eq(0)').text()).trim();
             if (!/^\d+$/.test(id)) return; // the header, or an empty table
+            var bxData = oTable.row(row).data() || {};
+            $('#frmContextMenu dd[data-field]').each(function () { // .text(): the values are never parsed as HTML
+                var v = bxData[$(this).attr('data-field')];
+                if (v && typeof v === 'object') v = v.display;
+                $(this).text(v ? String(v) : '—');
+            });
             var bxFirst = $.trim(row.find('td:eq(1)').text()), bxLast = $.trim(row.find('td:eq(2)').text());
             // the same order as bx_fullname(): Korean names family name first with no space
             $('#bxContextName').text(/[\uac00-\ud7a3]/.test(bxFirst + bxLast) ? bxLast + bxFirst : $.trim(bxFirst + ' ' + bxLast));
@@ -593,7 +608,8 @@ if ($language_code != 'en') { ?>
             $("#frmContextMenu").modal('show');
         }
 
-        $(document).on('click', '.bx-row-menu', function (e) {
+        $(document).on('click', '.bx-row-open', function (e) {
+            e.preventDefault();
             e.stopPropagation(); // do not toggle the row's selection
             handleLinksInContextMenu(e);
         });
@@ -656,21 +672,21 @@ if ($language_code != 'en') { ?>
             Cookies.set('filterActive', filterActive);
         }
 
+        function bxNameLink(data, type, row) {
+            if (type !== 'display') return data;
+            var text = $('<div>').text(data == null ? '' : String(data)).html(); // escaped: upstream printed names raw
+            return '<a href="#" class="bx-row-open" data-id="' + parseInt(row.id, 10) + '">' + text + '</a>';
+        }
+
         //Transform the HTML table in a fancy datatable:
         // * Column ID cannot be moved or hidden because it is used for contextual actions
         oTable = $('#users').DataTable({
             "ajax": '<?php echo base_url(); ?>hr/employees/entity/' + entity + '/' + includeChildren + '/' + filterActive + '/' + filterDate,
             columns: [
-                { // bricksum: a visible button for the row's actions (they also open on double-click and right-click)
-                    data: "id",
-                    render: function (data, type) {
-                        return type === 'display'
-                            ? data + '<button type="button" class="btn bx-row-menu" data-id="' + data + '" data-label="<?php echo $language_code === 'ko' ? '관리' : 'Manage'; ?>" aria-label="<?php echo $language_code === 'ko' ? '관리' : 'Manage'; ?>"><i class="mdi mdi-chevron-down"></i></button>'
-                            : data;
-                    }
-                },
-                { data: "firstname" },
-                { data: "lastname" },
+                { data: "id" },
+                // bricksum: the name opens the person's side panel (also double-click and right-click)
+                { data: "firstname", render: bxNameLink },
+                { data: "lastname", render: bxNameLink },
                 { data: "email" },
                 { data: "entity" },
                 { data: "contract" },
