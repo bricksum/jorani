@@ -53,11 +53,10 @@ if ($is_manager == TRUE) {
     $items[] = ['requests/balance', lang('menu_validation_balance'), 0];
     $bxGroups[] = [lang('menu_validation_title'), TRUE, $items];
 }
+// bricksum: the workmates, subordinates and department calendars are left out of the menu (operator decision
+// 2026-12-28); their pages still answer at their URLs.
 $items = [['calendar/individual', lang('menu_calendar_individual'), 0], ['calendar/year', lang('menu_calendar_year'), 0]];
-if ($this->config->item('disable_workmates_calendar') == FALSE) $items[] = ['calendar/workmates', lang('menu_calendar_workmates'), 0];
-if ($is_manager == TRUE) $items[] = ['calendar/collaborators', lang('menu_calendar_collaborators'), 0];
 if ($bxGlobalCals) {
-    if ($this->config->item('disable_department_calendar') == FALSE) $items[] = ['calendar/department', lang('menu_calendar_department'), 0];
     $items[] = ['calendar/organization', lang('menu_calendar_organization'), 0];
     $items[] = ['calendar/tabular', lang('menu_calendar_tabular'), 0];
 }
