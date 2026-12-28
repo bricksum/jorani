@@ -298,23 +298,16 @@
     </div>
 </div>
 
-<?php // bricksum: a side panel per person, opened by clicking their name (also double-click and
-      // right-click): their details, then the actions grouped. Upstream showed an untitled list that only
+<?php // bricksum: a popup per person, opened by clicking their name (also double-click and
+      // right-click): the actions in a sidebar on the left, their details on the right. Upstream showed an untitled list that only
       // opened on right-click or double-click, and kept the first person's id in its links. ?>
-<div class="modal hide fade bx-actions bx-drawer" id="frmContextMenu" aria-labelledby="bxContextName">
+<div class="modal hide fade bx-actions bx-person" id="frmContextMenu" aria-labelledby="bxContextName">
     <div class="modal-header">
         <button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button>
         <h3 id="bxContextName"></h3>
     </div>
     <div class="modal-body">
-        <dl class="bx-drawer-info">
-            <dt><?php echo lang('hr_employees_thead_email'); ?></dt><dd data-field="email"></dd>
-            <dt><?php echo lang('hr_employees_thead_entity'); ?></dt><dd data-field="entity"></dd>
-            <dt><?php echo lang('hr_employees_thead_position'); ?></dt><dd data-field="position"></dd>
-            <dt><?php echo lang('hr_employees_thead_manager'); ?></dt><dd data-field="manager_name"></dd>
-            <dt><?php echo lang('hr_employees_thead_contract'); ?></dt><dd data-field="contract"></dd>
-            <dt><?php echo lang('hr_employees_thead_datehired'); ?></dt><dd data-field="datehired"></dd>
-        </dl>
+        <nav class="bx-person-nav">
         <div class="bx-actions-group">
             <p><?php echo $language_code === 'ko' ? '휴가' : 'Leave'; ?></p>
             <a class="context" href="#" data-href="<?php echo base_url(); ?>hr/leaves/create/{id}"><i class="mdi mdi-file-plus nolink"></i><?php echo lang('hr_employees_thead_link_create_leave'); ?></a>
@@ -335,6 +328,17 @@
             <a class="context" href="#" data-href="<?php echo base_url(); ?>users/edit/{id}?source=hr%2Femployees"><i class="mdi mdi-account-edit nolink"></i><?php echo lang('hr_employees_thead_tip_edit'); ?></a>
             <a class="context" href="#" data-href="<?php echo base_url(); ?>requests/delegations/{id}"><i class="mdi mdi-share nolink"></i><?php echo lang('hr_employees_thead_link_delegation'); ?></a>
         </div>
+        </nav>
+        <section class="bx-person-main">
+        <dl class="bx-person-info">
+            <dt><?php echo lang('hr_employees_thead_email'); ?></dt><dd data-field="email"></dd>
+            <dt><?php echo lang('hr_employees_thead_entity'); ?></dt><dd data-field="entity"></dd>
+            <dt><?php echo lang('hr_employees_thead_position'); ?></dt><dd data-field="position"></dd>
+            <dt><?php echo lang('hr_employees_thead_manager'); ?></dt><dd data-field="manager_name"></dd>
+            <dt><?php echo lang('hr_employees_thead_contract'); ?></dt><dd data-field="contract"></dd>
+            <dt><?php echo lang('hr_employees_thead_datehired'); ?></dt><dd data-field="datehired"></dd>
+        </dl>
+        </section>
     </div>
 </div>
 
