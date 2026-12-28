@@ -21,7 +21,7 @@ $sig = function (?string $img, ?string $at, ?string $ip, string $who, ?array $us
 <?php echo $flash_partial_view; ?>
 
 <div class="bx-doc"><?php echo nl2br(html_escape((string) $req['document'])); ?></div>
-<?php if ($req['reason'] !== '') { ?><p><strong>사유</strong> <?php echo html_escape($req['reason']); ?></p><?php } ?>
+<?php if ($req['reason'] !== '' && strpos((string) $req['document'], '사유: ') === false) { ?><p><strong>사유</strong> <?php echo html_escape($req['reason']); ?></p><?php } ?>
 
 <div class="bx-sigs">
   <?php $sig($req['employee_signature'], $req['employee_signed_at'], $req['employee_signed_ip'], '신청 사원', $employee); ?>

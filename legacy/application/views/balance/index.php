@@ -80,7 +80,7 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days) { ?>
       <div class="bx-doc bx-preview" id="bxPreview" aria-live="polite">불러오는 중…</div>
     </div>
     <div class="bx-field">
-      <label for="bxReason">사유 (선택)</label>
+      <label for="bxReason">사유 (선택) <span class="muted">— 입력하면 위 신청서 마지막 항목에 들어갑니다</span></label>
       <input id="bxReason" type="text" name="reason" maxlength="500" class="input-xxlarge">
     </div>
     <?php $this->load->view('balance/_pad', ['pad_label' => '신청자 서명 — 서명하면 위 내용으로 합의서·신청서가 만들어집니다']); ?>
@@ -134,8 +134,9 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days) { ?>
   (function () {
     var form = document.getElementById('bxNewRequest'), preview = document.getElementById('bxPreview'), timer;
     function load() {
-      var kind = form.querySelector('input[name=kind]:checked').value, days = form.querySelector('input[name=days]').value || '1';
-      fetch('<?php echo base_url(); ?>balance/preview?kind=' + encodeURIComponent(kind) + '&days=' + encodeURIComponent(days), { credentials: 'same-origin' })
+      var kind = form.querySelector('input[name=kind]:checked').value, days = form.querySelector('input[name=days]').value || '1',
+          reason = form.querySelector('input[name=reason]').value || '';
+      fetch('<?php echo base_url(); ?>balance/preview?kind=' + encodeURIComponent(kind) + '&days=' + encodeURIComponent(days) + '&reason=' + encodeURIComponent(reason), { credentials: 'same-origin' })
         .then(function (r) { return r.ok ? r.text() : Promise.reject(); })
         .then(function (t) { preview.textContent = t; })
         .catch(function () { preview.textContent = '미리보기를 불러오지 못했습니다.'; });
@@ -146,7 +147,7 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days) { ?>
       load();
     }
     form.querySelectorAll('input[name=kind]').forEach(function (r) { r.addEventListener('change', sync); });
-    form.querySelector('input[name=days]').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(load, 250); });
+    ['days', 'reason'].forEach(function (n) { form.querySelector('input[name=' + n + ']').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(load, 300); }); });
     sync();
   })();
 </script>

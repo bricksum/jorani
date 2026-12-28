@@ -62,8 +62,10 @@ class Bxbalance_model extends CI_Model
      * the settlement consent is its own document with the amount fixed at resignation, which can be refused.
      */
     public function document(string $kind, array $user, float $days, ?string $startdate, ?string $enddate, ?array $periods,
-                             float $outstandingBefore, array $settlement = []): string
+                             float $outstandingBefore, array $settlement = [], string $reason = ''): string
     {
+        $reason = trim(strip_tags($reason));
+        $reasonLine = '사유: ' . ($reason !== '' ? mb_substr($reason, 0, 500) : '(없음)');
         $name = bx_fullname($user['firstname'] ?? '', $user['lastname'] ?? '');
         $d = fn($x) => rtrim(rtrim(number_format($x, 1, '.', ''), '0'), '.') . '일';
         $won = fn($x) => number_format((int) $x) . '원';
@@ -79,6 +81,7 @@ class Bxbalance_model extends CI_Model
                 "원래 사용기한: $from",
                 "이월한 휴가의 사용기한: $until 까지",
                 "합의일: $today",
+                $reasonLine,
                 '',
                 '1. 사원은 위 일수의 미사용 연차휴가에 대하여 사용기한이 끝난 뒤 미사용 수당을 지급받을 수 있음을 안내받았으며, '
                 . '수당 대신 이월을 본인의 선택으로 정하였다. 회사는 이월을 요구하지 않았고, 이월하지 않아도 불이익은 없다.',
@@ -118,6 +121,7 @@ class Bxbalance_model extends CI_Model
             '이번 신청 일수: ' . $d($days) . ' (이번 연차 기간에 사용)',
             '누적 차년도 연차 사용 일수: ' . $d($outstandingBefore + $days) . ' (이번 신청 포함, 7일 한도)',
             "신청일: $today",
+            $reasonLine,
             '',
             '1. 사원은 현재 사용할 수 있는 연차가 부족하여, 위 일수만큼 차년도에 발생할 연차 유급휴가를 그 발생 전에 사용하기를 신청한다. '
             . '사용한 일수는 차년도 연차가 발생하면 그만큼 차감한다.',
@@ -282,7 +286,7 @@ class Bxbalance_model extends CI_Model
             'employee' => $employeeId, 'kind' => $kind, 'days' => $days, 'startdate' => $startdate, 'enddate' => $enddate,
             'reason' => mb_substr(trim(strip_tags($reason)), 0, 500), 'status' => $signed ? 'pending' : 'unsigned',
             'created_at' => self::now(),
-            'document' => $this->document($kind, $user, $days, $startdate, $enddate, $periods, $outstandingBefore),
+            'document' => $this->document($kind, $user, $days, $startdate, $enddate, $periods, $outstandingBefore, [], $reason),
             'drafted_by' => $draftedBy,
         ];
         if ($signed) {

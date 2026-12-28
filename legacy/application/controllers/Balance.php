@@ -158,7 +158,8 @@ class Balance extends CI_Controller
         $me = $this->me();
         $user = $this->db->where('id', $me)->get('users')->row_array();
         $outstanding = $kind === 'advance' ? $this->bxbalance_model->outstandingAdvance($me) : 0.0;
-        $text = $this->bxbalance_model->document($kind, $user, $days, null, null, $this->bxbalance_model->periods($me), $outstanding);
+        $text = $this->bxbalance_model->document($kind, $user, $days, null, null, $this->bxbalance_model->periods($me), $outstanding,
+            [], (string) $this->input->get('reason'));
         $this->output->set_content_type('text/plain', 'utf-8')->set_output($text);
     }
 
