@@ -20,7 +20,7 @@ class Balance extends CI_Controller
         'used_already' => '이 신청으로 생긴 연차를 이미 지난 휴가에 썼기 때문에 승인을 취소할 수 없습니다. 지난 휴가는 취소되지 않습니다.',
         'advance_limit' => '차년도 선사용은 누적 7일(진행 중인 신청 포함)까지입니다.',
         'no_contract' => '휴가 규칙(계약)이 지정되지 않았습니다. 관리자에게 문의하세요.',
-        'invalid_input' => '입력값을 확인해 주세요. 일수는 0.5일 단위입니다.',
+        'invalid_input' => '입력값을 확인해 주세요. 일수는 0.5일 단위이고, 금액은 0보다 커야 합니다.',
         'invalid_signature' => '서명을 그려 주세요.',
         'signature_required' => '승인하려면 서명이 필요합니다.',
         'not_approver' => '이 신청의 승인자가 아닙니다.',
@@ -291,7 +291,7 @@ class Balance extends CI_Controller
     {
         $this->auth->checkIfOperationIsAllowed('list_leaves');
         $r = $this->bxbalance_model->createSettlement($this->me(), (int) $this->input->post('employee'), (float) $this->input->post('days'),
-            (int) $this->input->post('daily_wage'), (string) $this->input->post('resign_date'), (string) $this->input->post('pay_target'));
+            (int) $this->input->post('amount'), (string) $this->input->post('resign_date'), (string) $this->input->post('pay_target'));
         $this->flash($r, '정산 동의서를 만들었습니다. 직원에게 Slack으로 서명 요청이 갑니다.');
         redirect(isset($r['id']) ? 'balance/view/' . (int) $r['id'] : 'balance/manage');
     }

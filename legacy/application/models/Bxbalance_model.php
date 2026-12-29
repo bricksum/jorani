@@ -100,7 +100,7 @@ class Bxbalance_model extends CI_Model
                 "사원 성명: $name",
                 '퇴직일: ' . ($settlement['resign_date'] ?? ''),
                 '충당되지 않은 차년도 연차 사용 일수: ' . $d($days),
-                '1일 통상임금: ' . $won($settlement['daily_wage'] ?? 0),
+                ...(!empty($settlement['daily_wage']) ? ['1일 통상임금: ' . $won($settlement['daily_wage'])] : []), // forms before 2026-12-29
                 '정산 금액: ' . $won($settlement['amount'] ?? 0),
                 '공제 대상: ' . ($settlement['pay_target'] ?? ''),
                 "작성일: $today",
@@ -338,13 +338,14 @@ class Bxbalance_model extends CI_Model
      * covered, the daily ordinary wage and what pay it would come out of. The employee signs it (agreed) or
      * declines it (repayment instead); neither changes entitled days.
      */
-    public function createSettlement(int $authorId, int $employeeId, float $days, int $dailyWage, string $resignDate, string $payTarget): array
+    public function createSettlement(int $authorId, int $employeeId, float $days, int $amount, string $resignDate, string $payTarget): array
     {
         if ($authorId !== $this->approverId()) {
             return ['error' => 'not_approver', 'message' => 'Only the approver drafts a settlement consent.'];
         }
-        if ($days <= 0 || fmod($days * 2, 1.0) !== 0.0 || $dailyWage <= 0 || !DateTime::createFromFormat('Y-m-d', $resignDate)) {
-            return ['error' => 'invalid_input', 'message' => 'days (0.5 steps), daily wage and resignation date are required.'];
+        // The approver writes the amount (operator 2026-12-29); it is not computed from a daily wage.
+        if ($days <= 0 || fmod($days * 2, 1.0) !== 0.0 || $amount <= 0 || !DateTime::createFromFormat('Y-m-d', $resignDate)) {
+            return ['error' => 'invalid_input', 'message' => 'days (0.5 steps), the amount and the resignation date are required.'];
         }
         $user = $this->db->where('id', $employeeId)->get('users')->row_array();
         if (!$user) {
@@ -355,11 +356,10 @@ class Bxbalance_model extends CI_Model
             return ['error' => 'no_advance', 'message' => 'More days than the approved advance not yet deducted.', 'advanced' => $advanced];
         }
         $payTarget = mb_substr(trim(strip_tags($payTarget)), 0, 100) ?: '퇴직월 급여';
-        $amount = (int) round($days * $dailyWage);
-        $settlement = ['daily_wage' => $dailyWage, 'amount' => $amount, 'pay_target' => $payTarget, 'resign_date' => $resignDate];
+        $settlement = ['amount' => $amount, 'pay_target' => $payTarget, 'resign_date' => $resignDate];
         $this->db->insert('bx_balance_requests', [
             'employee' => $employeeId, 'kind' => 'settlement', 'days' => $days, 'reason' => '', 'status' => 'unsigned',
-            'created_at' => self::now(), 'daily_wage' => $dailyWage, 'amount' => $amount, 'pay_target' => $payTarget,
+            'created_at' => self::now(), 'amount' => $amount, 'pay_target' => $payTarget,
             'resign_date' => $resignDate, 'drafted_by' => $authorId,
             'document' => $this->document('settlement', $user, $days, null, null, null, 0.0, $settlement),
         ]);

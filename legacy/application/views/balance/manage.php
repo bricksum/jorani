@@ -77,15 +77,15 @@ $filtered = $board['q'] !== '' || $board['status'] !== '' || $board['kind'] !== 
     <label>직원<select name="employee" required><option value="" selected disabled>직원을 선택하세요</option><?php foreach ($people as $p) { ?><option value="<?php echo (int) $p['id']; ?>"><?php echo html_escape(bx_fullname($p['firstname'], $p['lastname'])); ?></option><?php } ?></select></label>
     <label>퇴직일<input type="date" name="resign_date" required></label>
     <label>충당되지 않은 일수<input type="number" name="days" min="0.5" max="7" step="0.5" required></label>
-    <label>1일 통상임금 (원)<input type="number" name="daily_wage" min="1" step="1" required></label>
+    <label>정산 금액 (원)<input type="number" name="amount" min="1" step="1" required placeholder="직접 입력"></label>
     <label class="bxb-grid-wide">공제 대상 임금<input type="text" name="pay_target" maxlength="100" value="퇴직월 급여"></label>
     <div class="bxb-grid-wide"><button type="submit" class="btn">동의서 만들기</button> <span class="muted">승인되어 아직 차감되지 않은 선사용 일수 안에서만 만들 수 있고, 직원이 서명하기 전까지 회수할 수 있습니다.</span></div>
   <?php echo form_close(); ?>
   <script>
     // Name and amount are read back before the consent goes to the employee.
     document.getElementById('bxSettle').addEventListener('submit', function (e) {
-      var f = e.target, who = f.employee.options[f.employee.selectedIndex].text, amount = Math.round(parseFloat(f.days.value) * parseInt(f.daily_wage.value, 10));
-      if (!confirm(who + ' 님에게 퇴직 정산 동의서를 보냅니다.\n' + f.days.value + '일 × ' + Number(f.daily_wage.value).toLocaleString() + '원 = ' + amount.toLocaleString() + '원\n보낼까요?')) { e.preventDefault(); }
+      var f = e.target, who = f.employee.options[f.employee.selectedIndex].text;
+      if (!confirm(who + ' 님에게 퇴직 정산 동의서를 보냅니다.\n충당되지 않은 일수: ' + f.days.value + '일\n정산 금액: ' + Number(f.amount.value).toLocaleString() + '원\n보낼까요?')) { e.preventDefault(); }
     });
   </script>
 </details>
