@@ -3,7 +3,7 @@
  * bricksum: HR menu › 연차 이월·선사용 관리 (Balance::manage) — every request as a searchable, paged board, what
  * waits for the approver's signature, and the settlement consent form. Own requests stay on balance (leave menu).
  */
-$state = ['unsigned' => '서명 대기', 'pending' => '승인 대기', 'approved' => '승인됨', 'rejected' => '반려됨', 'agreed' => '동의함', 'declined' => '동의 안 함', 'revoked' => '되돌림'];
+$state = ['unsigned' => '서명 대기', 'pending' => '승인 대기', 'approved' => '승인됨', 'rejected' => '반려됨', 'agreed' => '동의함', 'declined' => '동의 안 함', 'revoked' => '취소'];
 $qs = fn($n) => '?' . http_build_query(['q' => $board['q'], 'page' => $n]);
 ?>
 <div class="row-fluid"><div class="span12 bx-balance">

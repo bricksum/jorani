@@ -3,7 +3,7 @@
  * bricksum: one carry-over or next-year-leave-early request — the document as signed, both signatures, and
  * the sign / approve actions (controllers/Balance.php).
  */
-$state = ['unsigned' => '서명 대기', 'pending' => '승인 대기', 'approved' => '승인됨', 'rejected' => '반려됨', 'agreed' => '동의함', 'declined' => '동의 안 함', 'revoked' => '되돌림'];
+$state = ['unsigned' => '서명 대기', 'pending' => '승인 대기', 'approved' => '승인됨', 'rejected' => '반려됨', 'agreed' => '동의함', 'declined' => '동의 안 함', 'revoked' => '취소'];
 $isSettlement = $req['kind'] === 'settlement';
 $sealMark = fn($ok) => $ok === null ? '' : ($ok ? '<span class="bx-seal-ok">✓ 봉인 일치</span>' : '<span class="bx-seal-bad">✗ 봉인 불일치 — 서명 후 내용이 바뀌었습니다</span>');
 $sig = function (?string $img, ?string $at, ?string $ip, string $who, ?array $user) { ?>
@@ -32,12 +32,12 @@ $sig = function (?string $img, ?string $at, ?string $ip, string $who, ?array $us
   <p><strong>위변조 방지 봉인 (SHA-256)</strong></p>
   <?php if ($req['employee_hash']) { ?><p>신청자 서명 봉인 <code><?php echo html_escape($req['employee_hash']); ?></code> <?php echo $sealMark($seal['employee']); ?></p><?php } ?>
   <?php if ($req['approver_hash']) { ?><p>승인 봉인 <code><?php echo html_escape($req['approver_hash']); ?></code> <?php echo $sealMark($seal['approver']); ?></p><?php } ?>
-  <?php if ($req['revoke_hash']) { ?><p>되돌림 봉인 <code><?php echo html_escape($req['revoke_hash']); ?></code> <?php echo $sealMark($seal['revoke']); ?></p><?php } ?>
+  <?php if ($req['revoke_hash']) { ?><p>취소 봉인 <code><?php echo html_escape($req['revoke_hash']); ?></code> <?php echo $sealMark($seal['revoke']); ?></p><?php } ?>
   <p class="muted">서명 시점의 문서·서명·시각·주소로 계산한 값입니다. 신청자는 Slack DM으로 받은 값과 이 값을 대조해 회사 보관본이 바뀌지 않았는지 확인할 수 있습니다.</p>
 </div>
 <?php } ?>
 <?php if ($req['status'] === 'declined') { ?><p>동의하지 않음 · <?php echo html_escape($req['decided_at'] ?? ''); ?> — 임금은 전액 지급하고, 정산 금액은 퇴직일부터 14일 이내에 반환합니다.</p><?php } ?>
-<?php if ($req['status'] === 'revoked') { ?><div class="alert">되돌림 · <?php echo html_escape(($req['revoked_at'] ?? '') . ' (KST) · 사유: ' . ($req['revoke_reason'] ?? '')); ?> — 이 신청으로 더해지거나 빠진 부여 일수는 지워졌습니다.</div><?php } ?>
+<?php if ($req['status'] === 'revoked') { ?><div class="alert">취소 · <?php echo html_escape(($req['revoked_at'] ?? '') . ' (KST) · 사유: ' . ($req['revoke_reason'] ?? '')); ?> — 이 신청으로 더해지거나 빠진 부여 일수는 지워졌습니다.</div><?php } ?>
 <?php if ($grants) { ?>
 <div class="bx-panel bx-grants">
   <h3>이 신청으로 반영된 부여 일수</h3>
@@ -83,12 +83,12 @@ $sig = function (?string $img, ?string $at, ?string $ip, string $who, ?array $us
 <?php if ($can_revoke) { ?>
 <div class="bx-panel bx-noprint bx-manage">
   <h3>승인 이후 관리</h3>
-  <p class="muted">되돌리면 이 신청으로 반영된 부여 일수가 지워지고, 신청자에게 Slack으로 알립니다. 수정하면 기존 건을 되돌린 뒤 고친 일수로 새 신청서를 신청자에게 보내 다시 서명받습니다.</p>
-  <?php echo form_open('balance/revoke/' . (int) $req['id'], ['class' => 'bxb-grid', 'onsubmit' => "return confirm('되돌릴까요? 반영된 부여 일수가 지워집니다.')"]); ?>
-    <label class="bxb-grid-wide">되돌리는 사유<input type="text" name="reason" maxlength="300" required></label>
-    <div class="bxb-grid-wide"><button type="submit" class="btn">되돌리기</button></div>
+  <p class="muted">취소하면 이 신청으로 반영된 부여 일수가 지워지고, 신청자에게 Slack으로 알립니다. 수정하면 기존 건을 취소한 뒤 고친 일수로 새 신청서를 신청자에게 보내 다시 서명받습니다.</p>
+  <?php echo form_open('balance/revoke/' . (int) $req['id'], ['class' => 'bxb-grid', 'onsubmit' => "return confirm('취소할까요? 반영된 부여 일수가 지워집니다.')"]); ?>
+    <label class="bxb-grid-wide">취소 사유<input type="text" name="reason" maxlength="300" required></label>
+    <div class="bxb-grid-wide"><button type="submit" class="btn">승인 취소</button></div>
   <?php echo form_close(); ?>
-  <?php echo form_open('balance/correct/' . (int) $req['id'], ['class' => 'bxb-grid', 'style' => 'margin-top:16px', 'onsubmit' => "return confirm('기존 건을 되돌리고 고친 신청서를 보낼까요?')"]); ?>
+  <?php echo form_open('balance/correct/' . (int) $req['id'], ['class' => 'bxb-grid', 'style' => 'margin-top:16px', 'onsubmit' => "return confirm('기존 건을 취소하고 고친 신청서를 보낼까요?')"]); ?>
     <label>고친 일수<input type="number" name="days" min="0.5" max="25" step="0.5" value="<?php echo html_escape((float) $req['days']); ?>" required></label>
     <label class="bxb-grid-wide">수정 사유<input type="text" name="reason" maxlength="300" required></label>
     <div class="bxb-grid-wide"><button type="submit" class="btn">수정해서 다시 보내기</button></div>

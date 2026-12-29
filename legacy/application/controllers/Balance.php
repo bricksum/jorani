@@ -26,8 +26,8 @@ class Balance extends CI_Controller
         'not_unsigned' => '이미 서명한 신청입니다.',
         'unknown_request' => '신청을 찾을 수 없습니다.',
         'unknown_employee' => '직원을 찾을 수 없습니다.',
-        'not_approved' => '승인된 이월·선사용만 되돌릴 수 있습니다.',
-        'reason_required' => '되돌리는 사유를 적어 주세요.',
+        'not_approved' => '승인된 이월·선사용만 취소할 수 있습니다.',
+        'reason_required' => '취소 사유를 적어 주세요.',
         'choice_required' => '이월은 수당 대신 본인 선택으로 넘긴다는 확인에 체크해야 합니다.',
     ];
 
@@ -201,7 +201,7 @@ class Balance extends CI_Controller
     {
         $this->auth->checkIfOperationIsAllowed('list_leaves');
         $r = $this->bxbalance_model->revoke($id, $this->me(), (string) $this->input->post('reason'));
-        $this->flash($r, '되돌렸습니다. 이 신청으로 더해지거나 빠진 부여 일수를 지웠고, 신청자에게 Slack으로 알립니다.');
+        $this->flash($r, '취소했습니다. 이 신청으로 더해지거나 빠진 부여 일수를 지웠고, 신청자에게 Slack으로 알립니다.');
         redirect('balance/view/' . $id);
     }
 
@@ -223,7 +223,7 @@ class Balance extends CI_Controller
         if (isset($new['id'])) {
             $this->db->where('id', $new['id'])->update('bx_balance_requests', ['replaces' => $id]);
         }
-        $this->flash($new, '기존 신청을 되돌리고, 고친 신청서를 신청자에게 보냈습니다. 신청자가 서명하면 승인 단계로 넘어갑니다.');
+        $this->flash($new, '기존 신청을 취소하고, 고친 신청서를 신청자에게 보냈습니다. 신청자가 서명하면 승인 단계로 넘어갑니다.');
         redirect(isset($new['id']) ? 'balance/view/' . (int) $new['id'] : 'balance/view/' . $id);
     }
 
