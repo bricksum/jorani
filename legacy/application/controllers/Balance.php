@@ -110,8 +110,10 @@ class Balance extends CI_Controller
             $this->flash(['error' => 'choice_required'], '');
             redirect('balance');
         }
-        $r = $this->bxbalance_model->create($this->me(), (string) $this->input->post('kind'), (float) $this->input->post('days'),
-            $this->input->post('startdate') ?: null, $this->input->post('enddate') ?: null, (string) $this->input->post('reason'),
+        $kind = (string) $this->input->post('kind');
+        $r = $this->bxbalance_model->create($this->me(), $kind, (float) $this->input->post('days'),
+            $this->input->post('startdate') ?: null, $this->input->post('enddate') ?: null,
+            $kind === 'carryover' ? '' : (string) $this->input->post('reason'),
             (string) $this->input->post('signature'), (string) $this->input->ip_address());
         if (empty($r['error']) && ($r['status'] ?? '') !== 'pending') {
             $r = ['error' => 'invalid_signature']; // the form always signs; an unsigned row here means no drawing came
@@ -176,7 +178,7 @@ class Balance extends CI_Controller
         $user = $this->db->where('id', $me)->get('users')->row_array();
         $outstanding = $kind === 'advance' ? $this->bxbalance_model->outstandingAdvance($me) : 0.0;
         $text = $this->bxbalance_model->document($kind, $user, $days, null, null, $this->bxbalance_model->periods($me), $outstanding,
-            [], (string) $this->input->get('reason'));
+            [], $kind === 'carryover' ? '' : (string) $this->input->get('reason'));
         $this->output->set_content_type('text/plain', 'utf-8')->set_output($text);
     }
 

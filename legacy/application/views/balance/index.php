@@ -95,7 +95,7 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days, $next
       <label>신청서 미리보기 <span class="muted">(서명하면 이 내용으로 만들어집니다)</span></label>
       <div class="bx-doc bx-preview" id="bxPreview" aria-live="polite">불러오는 중…</div>
     </div>
-    <div class="bx-field">
+    <div class="bx-field" data-for="advance">
       <label for="bxReason">사유 (선택) <span class="muted">— 입력하면 위 신청서 마지막 항목에 들어갑니다</span></label>
       <input id="bxReason" type="text" name="reason" maxlength="500" class="input-xxlarge">
     </div>
@@ -161,11 +161,17 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days, $next
     var form = document.getElementById('bxNewRequest'), preview = document.getElementById('bxPreview'), timer;
     function load() {
       var kind = form.querySelector('input[name=kind]:checked').value, days = form.querySelector('input[name=days]').value || '1',
-          reason = form.querySelector('input[name=reason]').value || '';
+          reason = kind === 'advance' ? (form.querySelector('input[name=reason]').value || '') : '';
       fetch('<?php echo base_url(); ?>balance/preview?kind=' + encodeURIComponent(kind) + '&days=' + encodeURIComponent(days) + '&reason=' + encodeURIComponent(reason), { credentials: 'same-origin' })
-        .then(function (r) { return r.ok ? r.text() : Promise.reject(); })
+        .then(function (r) {
+          // An expired session redirects to the login page (HTML): say so instead of printing it.
+          if (r.redirected || (r.headers.get('Content-Type') || '').indexOf('text/plain') !== 0) { return Promise.reject('login'); }
+          return r.ok ? r.text() : Promise.reject();
+        })
         .then(function (t) { preview.textContent = t; })
-        .catch(function () { preview.textContent = '미리보기를 불러오지 못했습니다.'; });
+        .catch(function (e) {
+          preview.textContent = e === 'login' ? '로그인이 만료되었습니다. 페이지를 새로고침해 다시 로그인해 주세요.' : '미리보기를 불러오지 못했습니다.';
+        });
     }
     function sync() {
       var kind = form.querySelector('input[name=kind]:checked').value;

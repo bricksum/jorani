@@ -81,7 +81,7 @@ class Bxbalance_model extends CI_Model
                 "원래 사용기한: $from",
                 "이월한 휴가의 사용기한: $until 까지",
                 "합의일: $today",
-                $reasonLine,
+                ...($reason !== '' ? [$reasonLine] : []), // carry-over needs no reason; kept only when given (e.g. a correction's '#id 수정: …')
                 '',
                 '1. 사원은 위 일수의 미사용 연차휴가에 대하여 사용기한이 끝난 뒤 미사용 수당을 지급받을 수 있음을 안내받았으며, '
                 . '수당 대신 이월을 본인의 선택으로 정하였다. 회사는 이월을 요구하지 않았고, 이월하지 않아도 불이익은 없다.',
