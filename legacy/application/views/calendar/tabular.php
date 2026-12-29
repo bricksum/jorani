@@ -10,12 +10,11 @@
 
 <h2><?php echo lang('calendar_tabular_title'); ?> &nbsp;<?php echo $help; ?></h2>
 
-<div class="row-fluid">
+<div class="row-fluid bx-filter-row">
     <div class="span4">
-        <label for="chkIncludeChildren">
-            <?php echo lang('calendar_organization_field_select_entity'); ?>
-            &nbsp;(<input type="checkbox" class="input-centered" checked id="chkIncludeChildren"
-                name="chkIncludeChildren"> <?php echo lang('calendar_tabular_check_include_subdept'); ?>)
+        <label><?php echo lang('calendar_organization_field_select_entity'); ?>
+            <span class="bx-check-inline"><input type="checkbox" class="input-centered" checked id="chkIncludeChildren"
+                name="chkIncludeChildren"> <?php echo lang('calendar_tabular_check_include_subdept'); ?></span>
         </label>
         <div class="input-prepend input-append">
             <span class="add-on" id="spnAddOn"><i class="mdi mdi-sitemap"></i></span>

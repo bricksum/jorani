@@ -28,17 +28,17 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days) { ?>
 <h2>연차 이월·선사용</h2>
 <?php echo $flash_partial_view; ?>
 
-<div class="bx-cards">
-  <div class="bx-card"><p class="bx-card-label">지금 쓸 수 있는 연차</p><p class="bx-card-value"><?php echo $days($credit); ?></p></div>
-  <div class="bx-card"><p class="bx-card-label">차년도 선사용 누적 (한도 <?php echo $days($limit); ?>)</p><p class="bx-card-value"><?php echo $days($outstanding); ?></p><p class="bx-card-note">진행 중인 신청 포함</p></div>
+<div class="bxb-cards">
+  <div class="bxb-card"><p class="bxb-card-label">지금 쓸 수 있는 연차</p><p class="bxb-card-value"><?php echo $days($credit); ?></p></div>
+  <div class="bxb-card"><p class="bxb-card-label">차년도 선사용 누적 (한도 <?php echo $days($limit); ?>)</p><p class="bxb-card-value"><?php echo $days($outstanding); ?></p><p class="bxb-card-note">진행 중인 신청 포함</p></div>
   <?php if ($periods) { ?>
-  <div class="bx-card bx-card-wide"><p class="bx-card-label">연차 기간 <span class="muted">(입사일 기준)</span></p>
+  <div class="bxb-card bxb-card-wide"><p class="bxb-card-label">연차 기간 <span class="muted">(입사일 기준)</span></p>
     <dl class="bx-periods">
       <dt>이번</dt><dd><?php echo html_escape($periods[0]); ?> ~ <?php echo html_escape($periods[1]); ?></dd>
       <dt>다음</dt><dd><?php echo html_escape($periods[2]); ?> ~ <?php echo html_escape($periods[3]); ?></dd>
     </dl></div>
   <?php } ?>
-  <div class="bx-card"><p class="bx-card-label">승인자</p><p class="bx-card-value bx-card-small"><?php echo $approver_name !== '' ? html_escape($approver_name) : '미지정'; ?></p><p class="bx-card-note">핸드북 제12항 대표 위임</p></div>
+  <div class="bxb-card"><p class="bxb-card-label">승인자</p><p class="bxb-card-value bxb-card-small"><?php echo $approver_name !== '' ? html_escape($approver_name) : '미지정'; ?></p><p class="bxb-card-note">핸드북 제12항 대표 위임</p></div>
 </div>
 
 <?php if ($to_sign) { ?>
@@ -96,12 +96,12 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days) { ?>
 <section class="bx-panel">
   <h3>인사담당: 신청서 작성해서 보내기</h3>
   <p class="muted">직원 대신 이월 합의서나 선사용 신청서를 작성해 보냅니다. 직원 화면 맨 위 "서명할 문서"에 나타나고 Slack DM이 갑니다. 직원이 서명하면 승인 단계로 넘어갑니다.</p>
-  <?php echo form_open('balance/draft', ['class' => 'bx-form bx-grid']); ?>
+  <?php echo form_open('balance/draft', ['class' => 'bx-form bxb-grid']); ?>
     <label>직원<select name="employee" required><?php foreach ($people as $p) { ?><option value="<?php echo (int) $p['id']; ?>"><?php echo html_escape(bx_fullname($p['firstname'], $p['lastname'])); ?></option><?php } ?></select></label>
     <label>종류<select name="kind" required><option value="advance">차년도 선사용</option><option value="carryover">이월</option></select></label>
     <label>일수<input type="number" name="days" min="0.5" max="25" step="0.5" value="1" required></label>
-    <label class="bx-grid-wide">사유·근거<input type="text" name="reason" maxlength="500" placeholder="예: 종이 신청서 링크"></label>
-    <div class="bx-grid-wide"><button type="submit" class="btn">작성해서 보내기</button></div>
+    <label class="bxb-grid-wide">사유·근거<input type="text" name="reason" maxlength="500" placeholder="예: 종이 신청서 링크"></label>
+    <div class="bxb-grid-wide"><button type="submit" class="btn">작성해서 보내기</button></div>
   <?php echo form_close(); ?>
 </section>
 <?php } ?>
@@ -110,13 +110,13 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days) { ?>
 <section class="bx-panel">
   <h3>승인자: 퇴직 정산 동의서 작성</h3>
   <p class="muted">퇴직하는 직원의 선사용분이 발생 연차로 충당되지 않았을 때, 금액을 정해 동의를 요청합니다(핸드북 제8항). 직원은 서명해 동의하거나 거부할 수 있고, 거부하면 전액 지급 후 14일 이내 반환합니다. 퇴직금에서는 공제하지 않습니다.</p>
-  <?php echo form_open('balance/settlement', ['class' => 'bx-form bx-grid']); ?>
+  <?php echo form_open('balance/settlement', ['class' => 'bx-form bxb-grid']); ?>
     <label>직원<select name="employee" required><?php foreach ($people as $p) { ?><option value="<?php echo (int) $p['id']; ?>"><?php echo html_escape(bx_fullname($p['firstname'], $p['lastname'])); ?></option><?php } ?></select></label>
     <label>퇴직일<input type="date" name="resign_date" required></label>
     <label>충당되지 않은 일수<input type="number" name="days" min="0.5" max="7" step="0.5" required></label>
     <label>1일 통상임금 (원)<input type="number" name="daily_wage" min="1" step="1" required></label>
-    <label class="bx-grid-wide">공제 대상 임금<input type="text" name="pay_target" maxlength="100" value="퇴직월 급여"></label>
-    <div class="bx-grid-wide"><button type="submit" class="btn">동의서 만들기</button></div>
+    <label class="bxb-grid-wide">공제 대상 임금<input type="text" name="pay_target" maxlength="100" value="퇴직월 급여"></label>
+    <div class="bxb-grid-wide"><button type="submit" class="btn">동의서 만들기</button></div>
   <?php echo form_close(); ?>
 </section>
 <?php } ?>

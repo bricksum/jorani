@@ -489,7 +489,7 @@
         //Load a tiny calendar
         $('#calendar').fullCalendar({
             timeFormat: ' ', /*Trick to remove the start time of the event*/
-            height: 300,
+            height: 'auto', /* bricksum: every week visible (2026-12-29) */
             defaultDate: moment('<?php echo $default_date; ?>'),
             header: {
                 left: "",

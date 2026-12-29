@@ -10,12 +10,11 @@
 
 <h2><?php echo lang('calendar_organization_title'); ?><?php echo $help; ?></h2>
 
-<div class="row-fluid">
+<div class="row-fluid bx-filter-row">
     <div class="span5">
-        <label for="chkIncludeChildren">
-            <?php echo lang('calendar_organization_field_select_entity'); ?>&nbsp;
-            (<input type="checkbox" class="input-centered" checked id="chkIncludeChildren" name="chkIncludeChildren">
-            <?php echo lang('calendar_organization_check_include_subdept'); ?>)
+        <label><?php echo lang('calendar_organization_field_select_entity'); ?>
+            <span class="bx-check-inline"><input type="checkbox" class="input-centered" checked id="chkIncludeChildren" name="chkIncludeChildren">
+            <?php echo lang('calendar_organization_check_include_subdept'); ?></span>
         </label>
         <div class="input-prepend input-append">
             <span class="add-on" id="spnAddOn"><i class="mdi mdi-sitemap"></i></span>
@@ -306,7 +305,7 @@
         //Create a calendar and fill it with AJAX events
         $('#calendar').fullCalendar({
             timeFormat: ' ', /*Trick to remove the start time of the event*/
-            aspectRatio: window.innerWidth < 640 ? 0.75 : 2.7, /* bricksum: half the default height; tall enough on a phone */
+            aspectRatio: window.innerWidth < 640 ? 0.75 : 1.8, /* bricksum: short but every week visible (2026-12-29) */
             header: {
                 left: "",
                 center: "title",

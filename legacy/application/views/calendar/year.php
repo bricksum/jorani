@@ -49,7 +49,7 @@ $currentDay = (int) date('d');
 
 <div class="row-fluid">
     <div class="span12">
-        <table class="table table-bordered table-condensed bx-year">
+        <div class="bx-year-wrap"><table class="table table-bordered table-condensed bx-year">
             <thead>
                 <tr>
                     <td>&nbsp;</td>
@@ -204,7 +204,7 @@ $currentDay = (int) date('d');
                     } ?>
                 </tr>
             </tbody>
-        </table>
+        </table></div>
 
     </div>
 </div>
