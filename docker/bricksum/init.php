@@ -96,6 +96,10 @@ $migrate = static function () use ($pdo): void {
         'sign_reminded_at' => "DATETIME NULL",
         'answer_notified' => "TINYINT NOT NULL DEFAULT 0",
         'withdraw_notified' => "TINYINT NOT NULL DEFAULT 0",
+        // Where the approver's Slack DM for the request is ("channel:ts"), so the bot can take its buttons away once
+        // the request is no longer pending; and the day the approver was last warned of the approval deadline.
+        'approver_dm' => "VARCHAR(64) NULL",
+        'deadline_notified_on' => "DATE NULL",
     ];
     // What the Slack bot has already announced from the diagnostic page (one row per kind and record).
     $pdo->exec("CREATE TABLE IF NOT EXISTS bx_notified (

@@ -17,7 +17,7 @@ class Balance extends CI_Controller
         'exceeds_balance' => '이월할 수 있는 일수를 넘었습니다. 이미 신청한 이월과 당겨 쓴(선사용) 일수는 이월할 수 없습니다.',
         'no_advance' => '이 직원의 승인된 선사용 일수(이미 보낸 정산 동의서 제외)보다 많습니다. 정산할 선사용이 있는지 확인해 주세요.',
         'period_ended' => '이 신청서가 서명된 연차 기간이 이미 끝났습니다. 반려하고 새로 신청받아 주세요.',
-        'used_already' => '이 신청으로 생긴 연차를 이미 지난 휴가에 썼기 때문에 승인을 취소할 수 없습니다. 지난 휴가는 취소되지 않습니다.',
+        'used_already' => '이 신청으로 생긴 연차를 이미 시작했거나 지난 휴가, 또는 취소 요청 중인 휴가에 썼기 때문에 승인을 취소할 수 없습니다. 그런 휴가는 여기서 취소되지 않습니다.',
         'advance_limit' => '차년도 선사용은 누적 7일(진행 중인 신청 포함)까지입니다.',
         'no_contract' => '휴가 규칙(계약)이 지정되지 않았습니다. 관리자에게 문의하세요.',
         'invalid_input' => '입력값을 확인해 주세요. 일수는 0.5일 단위입니다.',
@@ -128,7 +128,7 @@ class Balance extends CI_Controller
             'answered' => $isApprover ? array_values(array_filter($this->bxbalance_model->listing(['kind' => 'settlement']),
                 fn($r) => in_array($r['status'], ['agreed', 'declined'], true)
                     && (string) $r['decided_at'] >= date('Y-m-d H:i:s', strtotime(Bxbalance_model::now()) - 30 * 86400))) : [],
-            'awaiting' => $isApprover ? $this->bxbalance_model->listing(['status' => 'pending']) : [],
+            'awaiting' => $isApprover ? $this->bxbalance_model->pendingWithDeadline() : [],
             'is_approver' => $isApprover,
             'people' => $isApprover
                 ? $this->db->select('id, firstname, lastname')->where('active', 1)->where('id !=', $me)->order_by('id')->get('users')->result_array() : [],
@@ -307,7 +307,7 @@ class Balance extends CI_Controller
         $r = $this->bxbalance_model->createSettlement($this->me(), (int) $this->input->post('employee'), (float) $this->input->post('days'),
             (int) $this->input->post('amount'), (string) $this->input->post('resign_date'), (string) $this->input->post('pay_target'));
         $this->flash($r, '정산 동의서를 만들었습니다. 직원에게 Slack으로 서명 요청이 갑니다.');
-        redirect(isset($r['id']) ? 'balance/view/' . (int) $r['id'] : 'balance/manage');
+        redirect(isset($r['id']) ? 'balance/view/' . (int) $r['id'] : ($this->seesAll() ? 'balance/manage' : 'balance')); // the error stays visible
     }
 
     public function decline(int $id): void

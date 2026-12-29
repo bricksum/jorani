@@ -630,7 +630,7 @@ img[src$="assets/images/day.png"], img[src$="assets/images/morning.png"], img[sr
 .bx-sig-img { display: block; max-width: 320px; border: 1px solid var(--rule); border-radius: 6px; background: #fff; }
 .bx-sig-empty { color: var(--muted); border: 1px dashed var(--rule); border-radius: 6px; padding: 24px; text-align: center; max-width: 320px; }
 .bx-sign { margin: 8px 0 12px; }
-.bx-sign-pad { display: block; width: 100%; max-width: 480px; height: auto; aspect-ratio: 3 / 1; border: 1px solid var(--border); border-radius: 6px; background: #fff; touch-action: none; cursor: crosshair; }
+.bx-sign-pad { display: block; width: 100%; max-width: 480px; height: auto; aspect-ratio: 3 / 2; border: 1px solid var(--border); border-radius: 6px; background: #fff; touch-action: none; cursor: crosshair; }
 .bx-sign-label { margin: 0 0 4px; font-weight: 600; }
 .bx-pill { font-size: 13px; font-weight: 500; padding: 2px 8px; border-radius: 999px; background: var(--raised); vertical-align: middle; }
 
@@ -759,3 +759,7 @@ img[src$="assets/images/day.png"], img[src$="assets/images/morning.png"], img[sr
   .bx-balance .btn-small, .bx-balance .pagination a { min-height: 36px; display: inline-flex; align-items: center; }
   .bx-balance details > summary { padding-top: 8px; padding-bottom: 8px; }
 }
+
+/* balance: approval deadline in the pending list; signatures are 3:2 since 2026-12-29 (older ones are 3:1) */
+.bx-deadline-soon { color: var(--negative); font-weight: 600; }
+.bx-sig-img { max-height: 214px; width: auto; }

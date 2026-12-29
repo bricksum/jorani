@@ -31,6 +31,7 @@ class Bxbalance_model extends CI_Model
     public const ADVANCE_LIMIT = 7.0;
     public const REMIND_DAYS = 3;   // an unsigned form is reminded this often
     public const EXPIRE_DAYS = 14;  // and expires after this long (settlement consents do not expire)
+    public const DEADLINE_WARN_DAYS = 7; // the approver is warned this many days before a pending form can no longer be approved
     public const SIGNATURE_MAX_BYTES = 300000;
 
     /** Korean time for the request's timestamps: the PHP process runs in UTC, and a signature's time is read by people. */
@@ -472,6 +473,21 @@ class Bxbalance_model extends CI_Model
         return ['status' => 'withdrawn'];
     }
 
+    /**
+     * Pending requests with the last day they can be approved (the end of the leave period they were signed in)
+     * and the days left until then; 'days_left' is null when the period is unknown.
+     */
+    public function pendingWithDeadline(): array
+    {
+        $today = new DateTime(self::now('Y-m-d'));
+        return array_map(function ($r) use ($today) {
+            $p = $this->periods((int) $r['employee'], substr((string) $r['created_at'], 0, 10));
+            $r['deadline'] = $p[1] ?? null;
+            $r['days_left'] = $p ? (int) $today->diff(new DateTime($p[1]))->format('%r%a') : null;
+            return $r;
+        }, $this->listing(['status' => 'pending']));
+    }
+
     /** How many requests wait for this person's approval signature (0 unless they are the approver). */
     public function pendingFor(int $userId): int
     {
@@ -516,7 +532,7 @@ class Bxbalance_model extends CI_Model
         $this->db->select('r.id, r.employee, r.kind, r.days, r.startdate, r.enddate, r.reason, r.status, r.created_at, r.decided_at, r.decided_by,'
             . ' r.deduct_from, r.notified, r.decision_notified, r.employee_signed_at, r.approver_signed_at, r.employee_hash, r.approver_hash,'
             . ' r.amount, r.drafted_by, r.sign_notified, r.revoked_at, r.revoke_reason, r.revoke_hash, r.revoke_notified, r.replaces,'
-            . ' r.reject_reason, r.sign_reminded_at, r.answer_notified, r.withdraw_notified,'
+            . ' r.reject_reason, r.sign_reminded_at, r.answer_notified, r.withdraw_notified, r.approver_dm, r.deadline_notified_on,'
             . ' u.firstname, u.lastname, u.email')
             ->from('bx_balance_requests r')
             ->join('users u', 'u.id = r.employee')->order_by('r.id', 'desc')->limit($limit);
@@ -726,8 +742,19 @@ class Bxbalance_model extends CI_Model
         @file_get_contents($url, false, $ctx);
     }
 
-    public function markNotified(int $id, string $which): void
+    public function markNotified(int $id, string $which, string $dm = ''): void
     {
+        if ($which === 'clear') { // the approver's DM lost its buttons
+            $this->db->where('id', $id)->update('bx_balance_requests', ['approver_dm' => null]);
+            return;
+        }
+        if ($which === 'deadline') {
+            $this->db->where('id', $id)->update('bx_balance_requests', ['deadline_notified_on' => self::now('Y-m-d')]);
+            return;
+        }
+        if ($which === 'request' && preg_match('/^[A-Z0-9]{1,20}:[0-9]{1,12}\.[0-9]{1,8}$/', $dm)) {
+            $this->db->where('id', $id)->update('bx_balance_requests', ['approver_dm' => $dm]); // where that DM is
+        }
         if ($which === 'remind') {
             $this->db->where('id', $id)->update('bx_balance_requests', ['sign_reminded_at' => self::now()]);
             return;

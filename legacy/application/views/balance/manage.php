@@ -19,7 +19,10 @@ $filtered = $board['q'] !== '' || $board['status'] !== '' || $board['kind'] !== 
   <ul>
   <?php foreach ($awaiting as $r) { ?>
     <li><a class="btn btn-primary btn-small" href="<?php echo base_url() . 'balance/view/' . (int) $r['id']; ?>">검토하고 승인</a>
-      #<?php echo (int) $r['id']; ?> <?php echo html_escape(Balance::title($r)); ?> · <?php echo html_escape(bx_fullname($r['firstname'], $r['lastname'])); ?></li>
+      #<?php echo (int) $r['id']; ?> <?php echo html_escape(Balance::title($r)); ?> · <?php echo html_escape(bx_fullname($r['firstname'], $r['lastname'])); ?>
+      <?php if ($r['days_left'] !== null) { $late = $r['days_left'] < 0; $soon = $r['days_left'] <= 7; ?>
+        <span class="<?php echo $late || $soon ? 'bx-deadline-soon' : 'muted'; ?>">· <?php echo $late ? '승인 기한이 지났습니다 — 반려만 가능' : '승인 기한 ' . html_escape($r['deadline']) . ' (D-' . (int) $r['days_left'] . ')'; ?></span>
+      <?php } ?></li>
   <?php } ?>
   </ul>
 </div>

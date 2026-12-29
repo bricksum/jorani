@@ -7,8 +7,8 @@
 ?>
 <div class="bx-sign">
   <p class="bx-sign-label"><?php echo html_escape($pad_label ?? '서명'); ?></p>
-  <canvas class="bx-sign-pad" width="480" height="160" aria-label="서명 칸: 마우스나 손가락으로 서명하세요" role="img"></canvas>
-  <div><button type="button" class="btn btn-small bx-sign-clear">지우기</button> <span class="muted">마우스나 손가락으로 서명하세요.</span></div>
+  <canvas class="bx-sign-pad" width="480" height="320" aria-label="서명 칸: 마우스나 손가락으로 서명하세요" role="img"></canvas>
+  <div><button type="button" class="btn btn-small bx-sign-clear">지우기</button> <span class="muted">마우스나 손가락으로 서명하세요. 그리기 어려우면 종이 신청서로 낼 수 있습니다(핸드북 제11항 ④). 승인자에게 말씀해 주세요.</span></div>
   <input type="hidden" name="signature" value="">
 </div>
 <script>

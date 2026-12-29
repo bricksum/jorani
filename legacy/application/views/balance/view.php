@@ -123,7 +123,7 @@ $sig = function (?string $img, ?string $at, ?string $ip, string $who, ?array $us
   <h3>승인 이후 관리</h3>
   <p class="muted">승인을 취소하면 이 신청으로 반영된 부여 일수가 지워지고, 신청자에게 Slack으로 알립니다. 수정하면 기존 건을 취소한 뒤 고친 일수로 새 신청서를 신청자에게 보내 다시 서명받습니다.</p>
   <?php if ($revoke_plan && $revoke_plan['blocked']) { ?>
-    <p class="bx-warn">이 신청으로 생긴 연차 중 <?php echo $d($revoke_plan['short']); ?>을 이미 시작했거나 지난 휴가(또는 기간 경계에 걸친 휴가)에 썼습니다. 그런 휴가는 여기서 취소할 수 없어 <strong>승인 취소와 수정이 막혀 있습니다.</strong></p>
+    <p class="bx-warn">이 신청으로 생긴 연차 중 <?php echo $d($revoke_plan['short']); ?>을 이미 시작했거나 지난 휴가, 또는 취소 요청 중인 휴가에 썼습니다. 그런 휴가는 여기서 취소할 수 없어 <strong>승인 취소와 수정이 막혀 있습니다.</strong></p>
   <?php } else { ?>
     <?php if ($revoke_plan && $revoke_plan['leaves']) { ?>
     <div class="bx-warn">승인을 취소하거나 수정하면 잔여 연차가 모자라, 아직 시작하지 않은 아래 휴가가 <strong>함께 취소됩니다.</strong>

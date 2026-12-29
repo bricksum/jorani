@@ -252,6 +252,13 @@ class Bxapi extends MY_RestController
             'closed' => array_values(array_filter($this->bxbalance_model->listing(['withdraw_notified' => 0]),
                 fn($r) => in_array($r['status'], ['recalled', 'expired'], true))),
             'expire_days' => Bxbalance_model::EXPIRE_DAYS,
+            // approver DMs whose request is no longer pending: the bot removes their buttons (which=clear)
+            'to_clear' => array_values(array_filter($this->bxbalance_model->listing(),
+                fn($r) => !empty($r['approver_dm']) && $r['status'] !== 'pending')),
+            // pending forms within DEADLINE_WARN_DAYS of the last day they can be approved, once a day (which=deadline)
+            'deadline' => array_values(array_filter($this->bxbalance_model->pendingWithDeadline(),
+                fn($r) => $r['days_left'] !== null && $r['days_left'] >= 0 && $r['days_left'] <= Bxbalance_model::DEADLINE_WARN_DAYS
+                    && $r['deadline_notified_on'] !== Bxbalance_model::now('Y-m-d'))),
         ]);
     }
 
@@ -287,7 +294,7 @@ class Bxapi extends MY_RestController
             $this->fail(404, 'unknown_request', 'No request with this id.');
             return;
         }
-        $this->bxbalance_model->markNotified($id, (string) $this->input->post('which'));
+        $this->bxbalance_model->markNotified($id, (string) $this->input->post('which'), (string) $this->input->post('dm'));
         $this->reply(200, ['id' => $id]);
     }
 
