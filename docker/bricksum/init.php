@@ -83,6 +83,13 @@ $migrate = static function () use ($pdo): void {
         // A form HR or the approver filled in and sent to the employee to sign, and whether the bot told them.
         'drafted_by' => "INT NULL",
         'sign_notified' => "TINYINT NOT NULL DEFAULT 0",
+        // Revoking an approved request (2026-12-29): who, when, why, its seal, and whether the bot told the employee.
+        'revoked_at' => "DATETIME NULL",
+        'revoked_by' => "INT NULL",
+        'revoke_reason' => "VARCHAR(500) NULL",
+        'revoke_hash' => "CHAR(64) NULL",
+        'revoke_notified' => "TINYINT NOT NULL DEFAULT 0",
+        'replaces' => "INT NULL",
     ];
     // What the Slack bot has already announced from the diagnostic page (one row per kind and record).
     $pdo->exec("CREATE TABLE IF NOT EXISTS bx_notified (

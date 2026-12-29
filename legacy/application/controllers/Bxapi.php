@@ -238,6 +238,8 @@ class Bxapi extends MY_RestController
             // mark with which=sign once the employee has been told
             'to_sign' => array_values(array_filter($this->bxbalance_model->listing(['status' => 'unsigned', 'sign_notified' => 0]),
                 fn($r) => !empty($r['drafted_by']))),
+            // approved requests the approver revoked, for the employee (mark with which=revoke)
+            'revoked' => $this->bxbalance_model->listing(['status' => 'revoked', 'revoke_notified' => 0]),
         ]);
     }
 

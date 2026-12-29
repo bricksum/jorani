@@ -517,6 +517,8 @@ $config['disallow_requests_without_credit'] = $env_bool('DISALLOW_REQUESTS_WITHO
 $config['bx_balance_approver_email'] = $env_str('BX_BALANCE_APPROVER_EMAIL', '');
 // bricksum: who the Slack bot tells about diagnostic problems (overlapping leave); empty = the approver above
 $config['bx_alert_email'] = $env_str('BX_ALERT_EMAIL', '');
+// bricksum: the Slack bot's in-cluster notify URL, called right after a signature, decision or revoke
+$config['bx_notify_url'] = $env_str('BX_NOTIFY_URL', '');
 
 //____________________________________________________________________________
 //List of available languages. If you limit this list to one language, the list of available languages will be hidden from the login form

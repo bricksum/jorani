@@ -711,3 +711,12 @@ img[src$="assets/images/day.png"], img[src$="assets/images/morning.png"], img[sr
 /* 10: checkboxes inside status pills sit on the pill's baseline */
 .label { display: inline-flex; align-items: center; gap: 4px; }
 .label input[type="checkbox"] { margin: 0; vertical-align: middle; }
+
+/* /balance tabs and the shared form width (2026-12-29, option A) */
+.bx-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: 8px 0 16px; flex-wrap: wrap; }
+.bx-tabs a { padding: 8px 14px; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 500; }
+.bx-tabs a.is-active { color: var(--text); border-bottom-color: var(--text); }
+.bx-tabpane[hidden] { display: none !important; }
+.bx-tabpane .bx-field, .bx-tabpane .bx-doc, .bx-tabpane .bx-sign, .bx-tabpane .bx-kind { max-width: 720px; }
+.bx-tabpane .bx-field input[type=text], .bx-tabpane .bx-sign-pad { width: 100%; max-width: 720px; box-sizing: border-box; }
+.bx-periods dd { white-space: nowrap; }

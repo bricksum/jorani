@@ -151,10 +151,19 @@ class Bxbalance_model extends CI_Model
         return hash('sha256', json_encode(array_map(fn($k) => isset($r[$k]) ? (string) $r[$k] : '', $fields), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 
-    /** ['employee' => true|false|null, 'approver' => true|false|null]: null where there is nothing sealed yet. */
+    public static function revokeSeal(array $r): string
+    {
+        $fields = ['approver_hash', 'status', 'revoked_by', 'revoked_at', 'revoke_reason'];
+        return hash('sha256', json_encode(array_map(fn($k) => isset($r[$k]) ? (string) $r[$k] : '', $fields), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
+    /** ['employee' => true|false|null, 'approver' => …, 'revoke' => …]: null where there is nothing sealed yet. */
     public function verify(array $r): array
     {
-        $out = ['employee' => null, 'approver' => null];
+        $out = ['employee' => null, 'approver' => null, 'revoke' => null];
+        if (!empty($r['revoke_hash'])) {
+            $out['revoke'] = hash_equals($r['revoke_hash'], self::revokeSeal($r));
+        }
         if (!empty($r['employee_hash'])) {
             $out['employee'] = hash_equals($r['employee_hash'], self::employeeSeal($r));
         }
@@ -383,7 +392,8 @@ class Bxbalance_model extends CI_Model
     {
         $this->db->select('r.id, r.employee, r.kind, r.days, r.startdate, r.enddate, r.reason, r.status, r.created_at, r.decided_at, r.decided_by,'
             . ' r.deduct_from, r.notified, r.decision_notified, r.employee_signed_at, r.approver_signed_at, r.employee_hash, r.approver_hash,'
-            . ' r.amount, r.drafted_by, r.sign_notified, u.firstname, u.lastname, u.email')
+            . ' r.amount, r.drafted_by, r.sign_notified, r.revoked_at, r.revoke_reason, r.revoke_hash, r.revoke_notified, r.replaces,'
+            . ' u.firstname, u.lastname, u.email')
             ->from('bx_balance_requests r')
             ->join('users u', 'u.id = r.employee')->order_by('r.id', 'desc')->limit($limit);
         foreach ($where as $k => $v) {
@@ -458,9 +468,54 @@ class Bxbalance_model extends CI_Model
         return ['status' => $update['status']];
     }
 
+    /**
+     * The approver revokes an approved carry-over or advance: the entitled-day rows that approval wrote (tagged
+     * "#<id> " in their description) are deleted, the request becomes "revoked" with who/when/why, and a third
+     * seal chains on the approval's. A correction is a revoke plus a new form for the employee to sign
+     * (Balance::correct), because the signed text changes.
+     */
+    public function revoke(int $id, int $approverId, string $reason): array
+    {
+        $req = $this->get($id);
+        if (!$req) {
+            return ['error' => 'unknown_request', 'message' => 'No request with this id.'];
+        }
+        if ($approverId <= 0 || $approverId !== $this->approverId()) {
+            return ['error' => 'not_approver', 'message' => 'Only the configured approver revokes.'];
+        }
+        if ($req['status'] !== 'approved' || !in_array($req['kind'], self::KINDS, true)) {
+            return ['error' => 'not_approved', 'message' => 'Only an approved carry-over or advance can be revoked.', 'status' => $req['status']];
+        }
+        $reason = mb_substr(trim(strip_tags($reason)), 0, 500);
+        if ($reason === '') {
+            return ['error' => 'reason_required', 'message' => 'A reason is required.'];
+        }
+        $this->db->trans_start();
+        $this->db->where('employee', (int) $req['employee'])->like('description', '#' . $id . ' ', 'both')->delete('entitleddays');
+        $removed = $this->db->affected_rows();
+        $this->db->where('id', $id)->update('bx_balance_requests', ['status' => 'revoked', 'revoked_at' => self::now(),
+            'revoked_by' => $approverId, 'revoke_reason' => $reason, 'deduct_from' => null]);
+        $r = $this->get($id);
+        $this->db->where('id', $id)->update('bx_balance_requests', ['revoke_hash' => self::revokeSeal($r)]);
+        $this->db->trans_complete();
+        return ['status' => 'revoked', 'entitled_rows_removed' => $removed];
+    }
+
+    /** Ask the Slack bot to look at the feed now (a bare signal, no data); the bot's own poll covers a miss. */
+    public function poke(): void
+    {
+        $url = trim((string) $this->config->item('bx_notify_url'));
+        if ($url === '') {
+            return;
+        }
+        $ctx = stream_context_create(['http' => ['method' => 'POST', 'timeout' => 1, 'ignore_errors' => true,
+            'header' => "Content-Length: 0\r\n"]]);
+        @file_get_contents($url, false, $ctx);
+    }
+
     public function markNotified(int $id, string $which): void
     {
-        $column = ['decision' => 'decision_notified', 'sign' => 'sign_notified'][$which] ?? 'notified';
+        $column = ['decision' => 'decision_notified', 'sign' => 'sign_notified', 'revoke' => 'revoke_notified'][$which] ?? 'notified';
         $this->db->where('id', $id)->update('bx_balance_requests', [$column => 1]);
     }
 }

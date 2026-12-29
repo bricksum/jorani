@@ -26,6 +26,8 @@ class Balance extends CI_Controller
         'not_unsigned' => '이미 서명한 신청입니다.',
         'unknown_request' => '신청을 찾을 수 없습니다.',
         'unknown_employee' => '직원을 찾을 수 없습니다.',
+        'not_approved' => '승인된 이월·선사용만 되돌릴 수 있습니다.',
+        'reason_required' => '되돌리는 사유를 적어 주세요.',
         'choice_required' => '이월은 수당 대신 본인 선택으로 넘긴다는 확인에 체크해야 합니다.',
     ];
 
@@ -60,6 +62,9 @@ class Balance extends CI_Controller
 
     private function flash(array $r, string $ok): void
     {
+        if (!isset($r['error'])) {
+            $this->bxbalance_model->poke(); // tell the Slack bot now instead of at its next poll
+        }
         $this->session->set_flashdata('msg', isset($r['error']) ? (self::MESSAGES[$r['error']] ?? '처리하지 못했습니다.') : $ok);
     }
 
@@ -84,6 +89,15 @@ class Balance extends CI_Controller
             'to_sign' => $this->bxbalance_model->listing(['employee' => $me, 'status' => 'unsigned']),
             'approver_set' => $approverId !== null,
             'periods' => $this->bxbalance_model->periods($me),
+            'awaiting' => $approverId !== null && $approverId === $me ? $this->bxbalance_model->listing(['status' => 'pending']) : [],
+            'advanced_now' => (function () use ($me) {
+                $p = $this->bxbalance_model->periods($me);
+                if (!$p) { return 0.0; }
+                $row = $this->db->select_sum('days')->where('employee', $me)->where('startdate', $p[0])
+                    ->like('description', '[차년도 선사용] ', 'after')->get('entitleddays')->row_array();
+                return (float) ($row['days'] ?? 0);
+            })(),
+            'tab' => in_array($this->input->get('tab'), ['mine', 'new', 'approve', 'hr'], true) ? $this->input->get('tab') : null,
             'approver_name' => $approverId ? (function ($u) { return $u ? bx_fullname($u['firstname'], $u['lastname']) : ''; })(
                 $this->db->select('firstname, lastname')->where('id', $approverId)->get('users')->row_array()) : '',
         ]);
@@ -122,6 +136,9 @@ class Balance extends CI_Controller
             'approver' => $req['decided_by'] ? $this->users_model->getUsers((int) $req['decided_by']) : null,
             'can_sign' => $req['status'] === 'unsigned' && (int) $req['employee'] === $this->me(),
             'can_decide' => $req['status'] === 'pending' && $approverId === $this->me(), // own requests too (제12항)
+            'can_revoke' => $req['status'] === 'approved' && $req['kind'] !== 'settlement' && $approverId === $this->me(),
+            'grants' => $this->db->select('startdate, enddate, days, description')->where('employee', (int) $req['employee'])
+                ->like('description', '#' . $id . ' ', 'both')->order_by('startdate')->get('entitleddays')->result_array(),
             'seal' => $this->bxbalance_model->verify($req),
         ]);
     }
@@ -161,6 +178,37 @@ class Balance extends CI_Controller
         $text = $this->bxbalance_model->document($kind, $user, $days, null, null, $this->bxbalance_model->periods($me), $outstanding,
             [], (string) $this->input->get('reason'));
         $this->output->set_content_type('text/plain', 'utf-8')->set_output($text);
+    }
+
+    /** The approver revokes an approved request: its entitled days are removed (Bxbalance_model::revoke). */
+    public function revoke(int $id): void
+    {
+        $this->auth->checkIfOperationIsAllowed('list_leaves');
+        $r = $this->bxbalance_model->revoke($id, $this->me(), (string) $this->input->post('reason'));
+        $this->flash($r, '되돌렸습니다. 이 신청으로 더해지거나 빠진 부여 일수를 지웠고, 신청자에게 Slack으로 알립니다.');
+        redirect('balance/view/' . $id);
+    }
+
+    /**
+     * Correct an approved request: revoke it, then send the employee a new form with the corrected days to sign
+     * (the signed text changes, so the employee signs again).
+     */
+    public function correct(int $id): void
+    {
+        $this->auth->checkIfOperationIsAllowed('list_leaves');
+        $old = $this->bxbalance_model->get($id);
+        $r = $this->bxbalance_model->revoke($id, $this->me(), '수정: ' . (string) $this->input->post('reason'));
+        if (isset($r['error'])) {
+            $this->flash($r, '');
+            redirect('balance/view/' . $id);
+        }
+        $new = $this->bxbalance_model->create((int) $old['employee'], $old['kind'], (float) $this->input->post('days'), null, null,
+            '#' . $id . ' 수정: ' . (string) $this->input->post('reason'), null, '', $this->me());
+        if (isset($new['id'])) {
+            $this->db->where('id', $new['id'])->update('bx_balance_requests', ['replaces' => $id]);
+        }
+        $this->flash($new, '기존 신청을 되돌리고, 고친 신청서를 신청자에게 보냈습니다. 신청자가 서명하면 승인 단계로 넘어갑니다.');
+        redirect(isset($new['id']) ? 'balance/view/' . (int) $new['id'] : 'balance/view/' . $id);
     }
 
     /** The approver drafts a settlement consent for a leaving employee (amount fixed now). */
