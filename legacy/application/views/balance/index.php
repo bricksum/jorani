@@ -8,7 +8,7 @@ $state = ['unsigned' => '서명 대기', 'pending' => '승인 대기', 'approved
 $next = fn($r) => ['unsigned' => $r['kind'] === 'settlement' ? '본인 서명(동의)' : '본인 서명', 'pending' => '승인자 서명'][$r['status']] ?? '—';
 $days = fn($d) => rtrim(rtrim(number_format((float) $d, 1, '.', ''), '0'), '.') . '일';
 $table = function (array $rows, bool $withName) use ($kind, $state, $days, $next) { ?>
-<table class="table table-bordered table-condensed bx-balance-list">
+<div class="bx-scroll-x"><table class="table table-bordered table-condensed bx-balance-list">
   <thead><tr><th>#</th><?php if ($withName) { ?><th>신청자</th><?php } ?><th>종류</th><th>일수</th><th>상태</th><th>다음 차례</th><th>작성일</th></tr></thead>
   <tbody>
   <?php foreach ($rows as $r) { ?>
@@ -23,7 +23,7 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days, $next
     </tr>
   <?php } ?>
   </tbody>
-</table>
+</table></div>
 <?php }; ?>
 <div class="row-fluid"><div class="span12 bx-balance">
 <h2>연차 이월·선사용</h2>

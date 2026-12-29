@@ -16,7 +16,7 @@ $sig = function (?string $img, ?string $at, ?string $ip, string $who, ?array $us
     <?php } else { ?><p class="bx-sig-empty">서명 전</p><?php } ?>
   </div>
 <?php }; ?>
-<div class="row-fluid"><div class="span12">
+<div class="row-fluid"><div class="span12 bx-balance bx-view">
 <p class="bx-noprint"><?php if ((int) $req['employee'] !== (int) $this->session->userdata('id')) { ?><a href="<?php echo base_url(); ?>balance/manage">← 연차 이월·선사용 관리</a><?php } else { ?><a href="<?php echo base_url(); ?>balance">← 연차 이월·선사용</a><?php } ?> · <a href="#" onclick="window.print(); return false;">인쇄 / PDF로 저장</a></p>
 <h2><?php echo html_escape(Balance::title($req)); ?> #<?php echo (int) $req['id']; ?> <span class="bx-pill"><?php echo $state[$req['status']] ?? html_escape($req['status']); ?></span></h2>
 <?php echo $flash_partial_view; ?>
@@ -37,10 +37,10 @@ $sig = function (?string $img, ?string $at, ?string $ip, string $who, ?array $us
   <p class="muted">서명 시점의 문서·서명·시각·주소로 계산한 값입니다. 신청자는 Slack DM으로 받은 값과 이 값을 대조해 회사 보관본이 바뀌지 않았는지 확인할 수 있습니다.</p>
 </div>
 <?php } ?>
-<?php if ($req['status'] === 'declined') { ?><p>동의하지 않음 · <?php echo html_escape($req['decided_at'] ?? ''); ?> — 임금은 전액 지급하고, 정산 금액은 퇴직일부터 14일 이내에 반환합니다.</p><?php } ?>
-<?php if ($req['status'] === 'withdrawn') { ?><p>신청자가 철회함 · <?php echo html_escape($req['decided_at'] ?? ''); ?> (KST)</p><?php } ?>
-<?php if ($req['status'] === 'expired') { ?><p>만료됨 · <?php echo html_escape($req['decided_at'] ?? ''); ?> (KST) — 14일 동안 서명되지 않아 자동으로 닫혔습니다. 필요하면 새로 신청해 주세요.</p><?php } ?>
-<?php if ($req['status'] === 'recalled') { ?><p>승인자가 회수함 · <?php echo html_escape($req['decided_at'] ?? ''); ?> (KST)</p><?php } ?>
+<?php if ($req['status'] === 'declined') { ?><p class="alert">동의하지 않음 · <?php echo html_escape($req['decided_at'] ?? ''); ?> — 임금은 전액 지급하고, 정산 금액은 퇴직일부터 14일 이내에 반환합니다.</p><?php } ?>
+<?php if ($req['status'] === 'withdrawn') { ?><p class="alert">신청자가 철회함 · <?php echo html_escape($req['decided_at'] ?? ''); ?> (KST)</p><?php } ?>
+<?php if ($req['status'] === 'expired') { ?><p class="alert">만료됨 · <?php echo html_escape($req['decided_at'] ?? ''); ?> (KST) — 14일 동안 서명되지 않아 자동으로 닫혔습니다. 필요하면 새로 신청해 주세요.</p><?php } ?>
+<?php if ($req['status'] === 'recalled') { ?><p class="alert">승인자가 회수함 · <?php echo html_escape($req['decided_at'] ?? ''); ?> (KST)</p><?php } ?>
 <?php if ($req['status'] === 'revoked') { ?><div class="alert">승인 취소됨 · <?php echo html_escape(($req['revoked_at'] ?? '') . ' (KST) · 사유: ' . ($req['revoke_reason'] ?? '')); ?> — 이 신청으로 더해지거나 빠진 부여 일수는 지워졌습니다.</div><?php } ?>
 <?php if ($grants) { ?>
 <div class="bx-panel bx-grants">
@@ -109,7 +109,7 @@ $sig = function (?string $img, ?string $at, ?string $ip, string $who, ?array $us
   <?php echo form_close(); ?>
   <?php echo form_open('balance/decide/' . (int) $req['id'], ['class' => 'bx-noprint bxb-grid', 'onsubmit' => "return confirm('반려할까요?')", 'style' => 'margin-top:16px']); ?>
     <input type="hidden" name="decision" value="reject">
-    <label class="bxb-grid-wide">반려 사유 <span class="muted">(신청자에게 그대로 전달됩니다)</span><input type="text" name="reason" maxlength="300" required></label>
+    <label class="bxb-grid-wide"><span>반려 사유 <span class="muted">(신청자에게 그대로 전달됩니다)</span></span><input type="text" name="reason" maxlength="300" required></label>
     <div class="bxb-grid-wide"><button type="submit" class="btn">반려</button></div>
   <?php echo form_close(); ?>
 <?php } ?>

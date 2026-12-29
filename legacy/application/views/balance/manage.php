@@ -46,7 +46,7 @@ $filtered = $board['q'] !== '' || $board['status'] !== '' || $board['kind'] !== 
     <?php if ($filtered) { ?><a href="<?php echo base_url(); ?>balance/manage">전체 보기</a><?php } ?>
     <span class="muted">총 <?php echo (int) $board['total']; ?>건</span>
   </form>
-  <table class="table table-bordered table-condensed bx-balance-list bx-board">
+  <div class="bx-scroll-x"><table class="table table-bordered table-condensed bx-balance-list bx-board">
     <thead><tr><th>번호</th><th>제목</th><th>신청자</th><th>상태</th><th>작성일</th></tr></thead>
     <tbody>
     <?php if (!$board['rows']) { ?><tr><td colspan="5" class="muted"><?php echo $filtered ? '조건에 맞는 신청이 없습니다.' : '신청이 없습니다.'; ?></td></tr><?php } ?>
@@ -60,7 +60,7 @@ $filtered = $board['q'] !== '' || $board['status'] !== '' || $board['kind'] !== 
       </tr>
     <?php } ?>
     </tbody>
-  </table>
+  </table></div>
   <?php if ($board['pages'] > 1) { ?>
   <div class="pagination pagination-centered"><ul>
     <li class="<?php echo $board['page'] === 1 ? 'disabled' : ''; ?>"><a href="<?php echo $qs(max(1, $board['page'] - 1)); ?>">‹ 이전</a></li>

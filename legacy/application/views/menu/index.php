@@ -42,7 +42,7 @@ $bxGlobalCals = ($is_hr == TRUE) || ($is_admin == TRUE) || ($this->config->item(
 $bxCI =& get_instance();
 $bxCI->load->model('bxbalance_model');
 $bxBalPending = $bxCI->bxbalance_model->pendingFor((int) $bxCI->session->userdata('id')); // badge on balance/manage, approver only
-$bxManage = ['balance/manage', $bxKo ? '연차 이월·선사용 관리' : 'Carry-over and advance (manage)', $bxBalPending]; // bricksum: Balance::manage
+$bxManage = ['balance/manage', $bxKo ? '연차 이월·선사용 관리' : 'Carry-over admin', $bxBalPending]; // bricksum: Balance::manage
 $bxGroups = [];
 $bxGroups[] = [lang('menu_requests_leaves'), TRUE, [
     ['leaves/counters', lang('menu_leaves_counters'), 0],
