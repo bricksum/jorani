@@ -720,3 +720,14 @@ img[src$="assets/images/day.png"], img[src$="assets/images/morning.png"], img[sr
 .bx-tabpane .bx-field, .bx-tabpane .bx-doc, .bx-tabpane .bx-sign, .bx-tabpane .bx-kind { max-width: 720px; }
 .bx-tabpane .bx-field input[type=text], .bx-tabpane .bx-sign-pad { width: 100%; max-width: 720px; box-sizing: border-box; }
 .bx-periods dd { white-space: nowrap; }
+
+/* balance: folded rules / settlement, approver board (search + paging) */
+.bx-balance details.bx-rules-fold, .bx-balance details.bx-settle-fold { margin: 12px 0; border: 1px solid #e3e6ea; border-radius: 8px; padding: 8px 12px; background: #fff; }
+.bx-balance details > summary { cursor: pointer; font-weight: 600; }
+.bx-balance details[open] > summary { margin-bottom: 8px; }
+.bx-board-search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+.bx-board-search input[type=search] { margin: 0; width: 240px; max-width: 100%; }
+.bx-board-search .muted { margin-left: auto; }
+.bx-board td, .bx-board th { text-align: center; vertical-align: middle; }
+.bx-board td.bx-board-title, .bx-board th:nth-child(2) { text-align: left; }
+.bx-board tr.bx-board-pending td { background: #fff8e6; }

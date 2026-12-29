@@ -82,14 +82,10 @@ class Balance extends CI_Controller
             'limit' => Bxbalance_model::ADVANCE_LIMIT,
             'mine' => $this->bxbalance_model->listing(['employee' => $me]),
             'is_approver' => $approverId !== null && $approverId === $me,
-            'all' => $this->seesAll() ? $this->bxbalance_model->listing() : [],
-            'people' => $this->seesAll()
-                ? $this->db->select('id, firstname, lastname')->where('active', 1)->where('id !=', $me)->order_by('id')->get('users')->result_array() : [],
             'sees_all' => $this->seesAll(),
             'to_sign' => $this->bxbalance_model->listing(['employee' => $me, 'status' => 'unsigned']),
             'approver_set' => $approverId !== null,
             'periods' => $this->bxbalance_model->periods($me),
-            'awaiting' => $approverId !== null && $approverId === $me ? $this->bxbalance_model->listing(['status' => 'pending']) : [],
             'advanced_now' => (function () use ($me) {
                 $p = $this->bxbalance_model->periods($me);
                 if (!$p) { return 0.0; }
@@ -97,10 +93,51 @@ class Balance extends CI_Controller
                     ->like('description', '[차년도 선사용] ', 'after')->get('entitleddays')->row_array();
                 return (float) ($row['days'] ?? 0);
             })(),
-            'tab' => in_array($this->input->get('tab'), ['mine', 'new', 'approve', 'hr'], true) ? $this->input->get('tab') : null,
+            'tab' => in_array($this->input->get('tab'), ['mine', 'new'], true) ? $this->input->get('tab') : null,
             'approver_name' => $approverId ? (function ($u) { return $u ? bx_fullname($u['firstname'], $u['lastname']) : ''; })(
                 $this->db->select('firstname, lastname')->where('id', $approverId)->get('users')->row_array()) : '',
         ]);
+    }
+
+    /** HR menu › 연차 이월·선사용 관리: the approver, HR and administrators handle requests here (own ones stay on index). */
+    public function manage(): void
+    {
+        $this->auth->checkIfOperationIsAllowed('list_leaves');
+        if (!$this->seesAll()) {
+            redirect('notfound');
+        }
+        $me = $this->me();
+        $isApprover = $this->bxbalance_model->approverId() === $me;
+        $this->render('balance/manage', [
+            'title' => '연차 이월·선사용 관리',
+            'board' => $this->board(),
+            'awaiting' => $isApprover ? $this->bxbalance_model->listing(['status' => 'pending']) : [],
+            'is_approver' => $isApprover,
+            'people' => $isApprover
+                ? $this->db->select('id, firstname, lastname')->where('active', 1)->where('id !=', $me)->order_by('id')->get('users')->result_array() : [],
+        ]);
+    }
+
+    /** Every request as a board for the approver and HR: ?q= matches the title or the applicant, ?page= pages by 15. */
+    private function board(): array
+    {
+        $per = 15;
+        $q = trim((string) $this->input->get('q'));
+        // shortcut: filters and pages in PHP over listing(); fine for a few hundred rows, move to SQL LIMIT/LIKE beyond that
+        $rows = array_values(array_filter($this->bxbalance_model->listing(), function ($r) use ($q) {
+            return $q === '' || mb_stripos(self::title($r) . ' ' . bx_fullname($r['firstname'], $r['lastname']), $q) !== false
+                || mb_stripos($r['firstname'] . $r['lastname'], str_replace(' ', '', $q)) !== false;
+        }));
+        $pages = max(1, (int) ceil(count($rows) / $per));
+        $page = min($pages, max(1, (int) $this->input->get('page')));
+        return ['rows' => array_slice($rows, ($page - 1) * $per, $per), 'q' => $q, 'page' => $page, 'pages' => $pages, 'total' => count($rows)];
+    }
+
+    /** A request's board title, e.g. "차년도 선사용 신청 1일". */
+    public static function title(array $r): string
+    {
+        $k = ['carryover' => '연차 이월 합의서', 'advance' => '차년도 선사용 신청', 'settlement' => '퇴직 정산 동의서'][$r['kind']] ?? $r['kind'];
+        return $k . ' ' . rtrim(rtrim(number_format((float) $r['days'], 1, '.', ''), '0'), '.') . '일';
     }
 
     public function create(): void
@@ -143,29 +180,6 @@ class Balance extends CI_Controller
                 ->like('description', '#' . $id . ' ', 'both')->order_by('startdate')->get('entitleddays')->result_array(),
             'seal' => $this->bxbalance_model->verify($req),
         ]);
-    }
-
-    /**
-     * HR, an administrator or the approver fills in a carry-over or advance form for an employee and sends it:
-     * it waits as "unsigned" on the employee's page (and the bot DMs them) until they read and sign it.
-     */
-    public function draft(): void
-    {
-        $this->auth->checkIfOperationIsAllowed('list_leaves');
-        if (!$this->seesAll()) {
-            $this->flash(['error' => 'not_approver'], '');
-            redirect('balance');
-        }
-        $employee = (int) $this->input->post('employee');
-        if ($employee === $this->me()) {
-            $this->flash(['error' => 'invalid_input'], ''); // one's own request is made with the form above
-            redirect('balance');
-        }
-        $r = $this->bxbalance_model->create($employee, (string) $this->input->post('kind'), (float) $this->input->post('days'),
-            $this->input->post('startdate') ?: null, $this->input->post('enddate') ?: null, (string) $this->input->post('reason'),
-            null, '', $this->me());
-        $this->flash($r, '신청서를 작성해 보냈습니다. 직원이 jorani에서 확인하고 서명하면 승인 단계로 넘어갑니다.');
-        redirect(isset($r['id']) ? 'balance/view/' . (int) $r['id'] : 'balance');
     }
 
     /** GET balance/preview?kind=&days= — the document text the form would create for the signed-in person. */
@@ -220,7 +234,7 @@ class Balance extends CI_Controller
         $r = $this->bxbalance_model->createSettlement($this->me(), (int) $this->input->post('employee'), (float) $this->input->post('days'),
             (int) $this->input->post('daily_wage'), (string) $this->input->post('resign_date'), (string) $this->input->post('pay_target'));
         $this->flash($r, '정산 동의서를 만들었습니다. 직원에게 Slack으로 서명 요청이 갑니다.');
-        redirect(isset($r['id']) ? 'balance/view/' . (int) $r['id'] : 'balance');
+        redirect(isset($r['id']) ? 'balance/view/' . (int) $r['id'] : 'balance/manage');
     }
 
     public function decline(int $id): void

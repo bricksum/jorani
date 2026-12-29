@@ -76,7 +76,10 @@ if ($is_hr == TRUE) {
         ['reports/balance', lang('menu_hr_report_leave_balance'), 0],
         ['reports/leaves', lang('menu_hr_report_leaves'), 0],
         ['reports', lang('menu_hr_reports_divider'), 0],
+        ['balance/manage', $bxKo ? '연차 이월·선사용 관리' : 'Carry-over and advance (manage)', 0], // bricksum: Balance::manage
     ]];
+} elseif ($is_admin == TRUE) {
+    $bxGroups[] = [lang('menu_hr_title'), FALSE, [['balance/manage', $bxKo ? '연차 이월·선사용 관리' : 'Carry-over and advance (manage)', 0]]];
 }
 if (($is_hr == TRUE) || ($is_admin == TRUE)) {
     $items = [['users', lang('menu_admin_list_users'), 0], ['leavetypes', lang('menu_hr_list_leaves_type'), 0],

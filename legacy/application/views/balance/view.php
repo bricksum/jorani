@@ -16,7 +16,7 @@ $sig = function (?string $img, ?string $at, ?string $ip, string $who, ?array $us
   </div>
 <?php }; ?>
 <div class="row-fluid"><div class="span12">
-<p class="bx-noprint"><a href="<?php echo base_url(); ?>balance">← 연차 이월·선사용</a> · <a href="#" onclick="window.print(); return false;">인쇄 / PDF로 저장</a></p>
+<p class="bx-noprint"><?php if ((int) $req['employee'] !== (int) $this->session->userdata('id')) { ?><a href="<?php echo base_url(); ?>balance/manage">← 연차 이월·선사용 관리</a><?php } else { ?><a href="<?php echo base_url(); ?>balance">← 연차 이월·선사용</a><?php } ?> · <a href="#" onclick="window.print(); return false;">인쇄 / PDF로 저장</a></p>
 <h2>신청 #<?php echo (int) $req['id']; ?> <span class="bx-pill"><?php echo $state[$req['status']] ?? html_escape($req['status']); ?></span></h2>
 <?php echo $flash_partial_view; ?>
 
