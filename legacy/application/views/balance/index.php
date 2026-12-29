@@ -31,7 +31,7 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days, $next
 
 <div class="bxb-cards">
   <div class="bxb-card"><p class="bxb-card-label">지금 쓸 수 있는 연차</p><p class="bxb-card-value"><?php echo $days($credit); ?></p></div>
-  <div class="bxb-card"><p class="bxb-card-label">차년도 선사용 누적 (한도 <?php echo $days($limit); ?>)</p><p class="bxb-card-value"><?php echo $days($outstanding); ?></p><p class="bxb-card-note">진행 중 포함 · 이번 기간에 더해진 <?php echo $days($advanced_now); ?></p></div>
+  <div class="bxb-card"><p class="bxb-card-label">차년도 선사용 누적 (한도 <?php echo $days($limit); ?>)</p><p class="bxb-card-value"><?php echo $days($advance_approved); ?></p><p class="bxb-card-note">승인된 일수 · 진행 중 <?php echo $days($outstanding - $advance_approved); ?> · 이번 기간에 더해진 <?php echo $days($advanced_now); ?></p></div>
   <?php if ($periods) { ?>
   <div class="bxb-card bxb-card-wide"><p class="bxb-card-label">연차 기간 <span class="muted">(입사일 기준)</span></p>
     <dl class="bx-periods">
@@ -74,7 +74,7 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days, $next
       <label for="bxDays"><span data-for="advance">이번 연차 기간으로 당겨 쓸 일수</span><span data-for="carryover" hidden>다음 연차 기간으로 넘길 일수</span></label>
       <input id="bxDays" type="number" name="days" min="0.5" max="25" step="0.5" value="1" class="input-mini" required> <span class="muted">일 (0.5일 단위)</span>
       <p class="muted" data-for="advance">승인되면 이번 기간에 더해지고 다음 기간에서 같은 일수가 빠집니다. 휴가 자체는 승인 뒤 평소처럼 「휴가 신청」으로 등록합니다.</p>
-      <p class="muted" data-for="carryover" hidden>지금 쓸 수 있는 연차(<?php echo $days($credit); ?>) 안에서만 넘길 수 있습니다.</p>
+      <p class="muted" data-for="carryover" hidden>지금 쓸 수 있는 연차 <?php echo $days($credit); ?><?php echo $carry_open > 0 ? ' 중 이미 이월 신청한 ' . $days($carry_open) . '을 뺀 ' . $days(max(0, $credit - $carry_open)) : ''; ?> 안에서만 넘길 수 있습니다.</p>
     </div>
     <div class="bx-field" data-for="carryover" hidden>
       <label class="checkbox bx-choice"><input type="checkbox" name="choice_ack" value="1"> 남은 연차를 사용기한 뒤 <strong>수당으로 받을 수 있음</strong>을 알고, 수당 대신 이월하는 것을 본인이 선택합니다.</label>
@@ -131,6 +131,10 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days, $next
     function sync() {
       var kind = form.querySelector('input[name=kind]:checked').value;
       form.querySelectorAll('[data-for]').forEach(function (el) { el.hidden = el.getAttribute('data-for') !== kind; });
+      // What the server would refuse is refused here first, so the drawn signature is not lost to a redirect.
+      var left = kind === 'carryover' ? <?php echo json_encode(max(0, $credit - $carry_open)); ?> : <?php echo json_encode(max(0, $limit - $outstanding)); ?>;
+      form.querySelector('input[name=days]').max = Math.max(0.5, left);
+      form.querySelector('input[name=choice_ack]').required = kind === 'carryover';
       load();
     }
     form.querySelectorAll('input[name=kind]').forEach(function (r) { r.addEventListener('change', sync); });

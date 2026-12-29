@@ -79,6 +79,8 @@ class Balance extends CI_Controller
             'title' => '연차 이월·선사용',
             'credit' => (float) $this->leaves_model->getLeavesTypeBalanceForEmployee($me, $typeName),
             'outstanding' => $this->bxbalance_model->outstandingAdvance($me),
+            'advance_approved' => $this->bxbalance_model->approvedAdvance($me),
+            'carry_open' => ($p = $this->bxbalance_model->periods($me)) ? $this->bxbalance_model->carriedOver($me, $p[0], ['unsigned', 'pending', 'approved']) : 0.0,
             'limit' => Bxbalance_model::ADVANCE_LIMIT,
             'mine' => $this->bxbalance_model->listing(['employee' => $me]),
             'is_approver' => $approverId !== null && $approverId === $me,
@@ -149,11 +151,16 @@ class Balance extends CI_Controller
     public function create(): void
     {
         $this->auth->checkIfOperationIsAllowed('list_leaves');
-        if ($this->input->post('kind') === 'carryover' && $this->input->post('choice_ack') !== '1') {
+        $kind = $this->input->post('kind') === 'carryover' ? 'carryover' : 'advance';
+        $back = 'balance?tab=' . $kind; // an error returns to the form it came from
+        if ($kind === 'carryover' && $this->input->post('choice_ack') !== '1') {
             $this->flash(['error' => 'choice_required'], '');
-            redirect('balance');
+            redirect($back);
         }
-        $kind = (string) $this->input->post('kind');
+        if (trim((string) $this->input->post('signature')) === '') { // nothing is stored without a signature
+            $this->flash(['error' => 'invalid_signature'], '');
+            redirect($back);
+        }
         $r = $this->bxbalance_model->create($this->me(), $kind, (float) $this->input->post('days'),
             $this->input->post('startdate') ?: null, $this->input->post('enddate') ?: null,
             $kind === 'carryover' ? '' : (string) $this->input->post('reason'),
@@ -162,7 +169,7 @@ class Balance extends CI_Controller
             $r = ['error' => 'invalid_signature']; // the form always signs; an unsigned row here means no drawing came
         }
         $this->flash($r, '서명하고 신청했습니다. 승인자에게 Slack으로 알림이 갑니다.');
-        redirect(isset($r['id']) ? 'balance/view/' . (int) $r['id'] : 'balance');
+        redirect(isset($r['id']) ? 'balance/view/' . (int) $r['id'] : $back);
     }
 
     public function view(int $id): void
@@ -178,7 +185,8 @@ class Balance extends CI_Controller
             'title' => '연차 이월·선사용 신청 #' . $id,
             'req' => $req,
             'employee' => $this->users_model->getUsers((int) $req['employee']),
-            'approver' => $req['decided_by'] ? $this->users_model->getUsers((int) $req['decided_by']) : null,
+            'approver' => $req['decided_by'] && in_array($req['status'], ['approved', 'rejected', 'revoked'], true)
+                ? $this->users_model->getUsers((int) $req['decided_by']) : null,
             'can_sign' => $req['status'] === 'unsigned' && (int) $req['employee'] === $this->me(),
             'can_decide' => $req['status'] === 'pending' && $approverId === $this->me(), // own requests too (제12항)
             'can_withdraw' => in_array($req['status'], ['unsigned', 'pending'], true) && $req['kind'] !== 'settlement'
@@ -198,7 +206,7 @@ class Balance extends CI_Controller
         $days = max(0.5, min(25.0, round(((float) $this->input->get('days')) * 2) / 2));
         $me = $this->me();
         $user = $this->db->where('id', $me)->get('users')->row_array();
-        $outstanding = $kind === 'advance' ? $this->bxbalance_model->outstandingAdvance($me) : 0.0;
+        $outstanding = $kind === 'advance' ? $this->bxbalance_model->approvedAdvance($me) : 0.0;
         $text = $this->bxbalance_model->document($kind, $user, $days, null, null, $this->bxbalance_model->periods($me), $outstanding,
             [], $kind === 'carryover' ? '' : (string) $this->input->get('reason'));
         $this->output->set_content_type('text/plain', 'utf-8')->set_output($text);
@@ -221,16 +229,24 @@ class Balance extends CI_Controller
     {
         $this->auth->checkIfOperationIsAllowed('list_leaves');
         $old = $this->bxbalance_model->get($id);
+        // One transaction: if the corrected form is refused (over the balance or the cap, bad days), the approved
+        // request and its entitled days stay exactly as they were.
+        $this->db->trans_begin();
         $r = $this->bxbalance_model->revoke($id, $this->me(), '수정: ' . (string) $this->input->post('reason'));
         if (isset($r['error'])) {
+            $this->db->trans_rollback();
             $this->flash($r, '');
             redirect('balance/view/' . $id);
         }
         $new = $this->bxbalance_model->create((int) $old['employee'], $old['kind'], (float) $this->input->post('days'), null, null,
             '#' . $id . ' 수정: ' . (string) $this->input->post('reason'), null, '', $this->me());
-        if (isset($new['id'])) {
-            $this->db->where('id', $new['id'])->update('bx_balance_requests', ['replaces' => $id]);
+        if (!isset($new['id'])) {
+            $this->db->trans_rollback();
+            $this->flash($new, '');
+            redirect('balance/view/' . $id);
         }
+        $this->db->where('id', $new['id'])->update('bx_balance_requests', ['replaces' => $id]);
+        $this->db->trans_commit();
         $this->flash($new, '기존 신청을 취소하고, 고친 신청서를 신청자에게 보냈습니다. 신청자가 서명하면 승인 단계로 넘어갑니다.');
         redirect(isset($new['id']) ? 'balance/view/' . (int) $new['id'] : 'balance/view/' . $id);
     }

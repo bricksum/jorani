@@ -168,7 +168,9 @@ class Bxbalance_model extends CI_Model
             $out['employee'] = hash_equals($r['employee_hash'], self::employeeSeal($r));
         }
         if (!empty($r['approver_hash'])) {
-            $out['approver'] = hash_equals($r['approver_hash'], self::approverSeal($r));
+            // A revoke changes the status after the approval was sealed: check that seal as it was made.
+            $sealed = !empty($r['revoke_hash']) && $r['status'] === 'revoked' ? ['status' => 'approved'] + $r : $r;
+            $out['approver'] = hash_equals($r['approver_hash'], self::approverSeal($sealed));
         }
         return $out;
     }
@@ -236,11 +238,30 @@ class Bxbalance_model extends CI_Model
     /** Approved advance days whose deduction has not started yet (the ⑦ limit counts these). */
     public function outstandingAdvance(int $employeeId): float
     {
-        $row = $this->db->select_sum('days')->where('employee', $employeeId)->where('kind', 'advance')
-            ->where('status', 'approved')->where('deduct_from >', self::now('Y-m-d'))->get('bx_balance_requests')->row_array();
         $pending = $this->db->select_sum('days')->where('employee', $employeeId)->where('kind', 'advance')
             ->where_in('status', ['unsigned', 'pending'])->get('bx_balance_requests')->row_array();
-        return (float) ($row['days'] ?? 0) + (float) ($pending['days'] ?? 0);
+        return $this->approvedAdvance($employeeId) + (float) ($pending['days'] ?? 0);
+    }
+
+    /** Approved advance days not yet deducted, without requests still in progress (the figure a signed form states). */
+    public function approvedAdvance(int $employeeId): float
+    {
+        $row = $this->db->select_sum('days')->where('employee', $employeeId)->where('kind', 'advance')
+            ->where('status', 'approved')->where('deduct_from >', self::now('Y-m-d'))->get('bx_balance_requests')->row_array();
+        return (float) ($row['days'] ?? 0);
+    }
+
+    /**
+     * Carry-over days already taken out of the period starting $periodStart: an approved carry-over adds days to
+     * the next period but leaves this period's balance as it is, so several requests could each pass the
+     * balance check alone. $statuses picks which count; $exceptId leaves out the request being decided.
+     */
+    public function carriedOver(int $employeeId, string $periodStart, array $statuses, int $exceptId = 0): float
+    {
+        $row = $this->db->select_sum('days')->where('employee', $employeeId)->where('kind', 'carryover')
+            ->where_in('status', $statuses)->where('created_at >=', $periodStart . ' 00:00:00')->where('id !=', $exceptId)
+            ->get('bx_balance_requests')->row_array();
+        return (float) ($row['days'] ?? 0);
     }
 
     /**
@@ -263,8 +284,9 @@ class Bxbalance_model extends CI_Model
         $this->load->model('leaves_model');
         $credit = (float) $this->leaves_model->getLeavesTypeBalanceForEmployee($employeeId, $typeName);
         if ($kind === 'carryover') {
+            $credit -= $this->carriedOver($employeeId, $periods[0], ['unsigned', 'pending', 'approved']);
             if ($days > $credit) {
-                return ['error' => 'exceeds_balance', 'message' => 'Only unused days can be carried over.', 'credit' => $credit];
+                return ['error' => 'exceeds_balance', 'message' => 'Only unused days can be carried over.', 'credit' => max(0.0, $credit)];
             }
             $startdate = $enddate = null;
         } else {
@@ -290,7 +312,7 @@ class Bxbalance_model extends CI_Model
             }
         }
         $user = $this->db->where('id', $employeeId)->get('users')->row_array();
-        $outstandingBefore = $kind === 'advance' ? $this->outstandingAdvance($employeeId) : 0.0;
+        $outstandingBefore = $kind === 'advance' ? $this->approvedAdvance($employeeId) : 0.0; // approved only: drafts are not "used"
         $row = [
             'employee' => $employeeId, 'kind' => $kind, 'days' => $days, 'startdate' => $startdate, 'enddate' => $enddate,
             'reason' => mb_substr(trim(strip_tags($reason)), 0, 500), 'status' => $signed ? 'pending' : 'unsigned',
@@ -463,17 +485,32 @@ class Bxbalance_model extends CI_Model
             $update += ['approver_signature' => $approverSignature, 'approver_signed_at' => self::now(), 'approver_signed_ip' => substr($ip, 0, 45)];
         }
         $this->db->trans_start();
+        // Only while still pending: a withdrawal (or a second click) that landed in between must win.
+        $this->db->where('id', $id)->where('status', 'pending')->update('bx_balance_requests', $update);
+        if ($this->db->affected_rows() !== 1) {
+            $this->db->trans_complete();
+            return ['error' => 'not_pending', 'message' => 'Already decided.'];
+        }
         if ($decision === 'approve') {
             // The periods the employee signed for (the document names them), not the ones of the approval day:
             // an approval after a hire anniversary must not move the days by a year.
             $periods = $this->periods($employeeId, substr((string) $req['created_at'], 0, 10));
             if ($periods === null) {
-                $this->db->trans_complete();
+                $this->db->trans_rollback();
                 return ['error' => 'no_contract', 'message' => 'The person has no contract.'];
             }
             [$curStart, $curEnd, $nextStart, $nextEnd] = $periods;
-            [$typeId] = $this->annualType($employeeId);
+            [$typeId, $typeName] = $this->annualType($employeeId);
             $days = (float) $req['days'];
+            if ($req['kind'] === 'carryover') {
+                $this->load->model('leaves_model');
+                $credit = (float) $this->leaves_model->getLeavesTypeBalanceForEmployee($employeeId, $typeName)
+                    - $this->carriedOver($employeeId, $curStart, ['approved'], $id);
+                if ($days > $credit) { // leave was used, or another carry-over approved, since the employee signed
+                    $this->db->trans_rollback();
+                    return ['error' => 'exceeds_balance', 'message' => 'Fewer unused days are left than this form carries over.', 'credit' => max(0.0, $credit)];
+                }
+            }
             $note = sprintf('#%d %s', $id, self::now('Y-m-d'));
             $row = fn(string $s, string $e, float $d, string $label) => $this->db->insert('entitleddays', [
                 'employee' => $employeeId, 'contract' => null, 'overtime' => 0, 'startdate' => $s, 'enddate' => $e,
@@ -487,7 +524,9 @@ class Bxbalance_model extends CI_Model
                 $update['deduct_from'] = $nextStart;
             }
         }
-        $this->db->where('id', $id)->update('bx_balance_requests', $update);
+        if (isset($update['deduct_from'])) {
+            $this->db->where('id', $id)->update('bx_balance_requests', ['deduct_from' => $update['deduct_from']]);
+        }
         $this->sealApprover($id);
         $this->db->trans_complete();
         return ['status' => $update['status']];

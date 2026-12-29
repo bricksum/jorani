@@ -37,6 +37,7 @@ $sig = function (?string $img, ?string $at, ?string $ip, string $who, ?array $us
 </div>
 <?php } ?>
 <?php if ($req['status'] === 'declined') { ?><p>동의하지 않음 · <?php echo html_escape($req['decided_at'] ?? ''); ?> — 임금은 전액 지급하고, 정산 금액은 퇴직일부터 14일 이내에 반환합니다.</p><?php } ?>
+<?php if ($req['status'] === 'withdrawn') { ?><p>신청자가 철회함 · <?php echo html_escape($req['decided_at'] ?? ''); ?> (KST)</p><?php } ?>
 <?php if ($req['status'] === 'revoked') { ?><div class="alert">취소 · <?php echo html_escape(($req['revoked_at'] ?? '') . ' (KST) · 사유: ' . ($req['revoke_reason'] ?? '')); ?> — 이 신청으로 더해지거나 빠진 부여 일수는 지워졌습니다.</div><?php } ?>
 <?php if ($grants) { ?>
 <div class="bx-panel bx-grants">

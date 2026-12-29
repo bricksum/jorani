@@ -82,7 +82,7 @@ if ($is_hr == TRUE) {
         ['reports', lang('menu_hr_reports_divider'), 0],
         $bxManage,
     ]];
-} elseif ($is_admin == TRUE) {
+} elseif ($is_admin == TRUE || $bxCI->bxbalance_model->approverId() === (int) $bxCI->session->userdata('id')) { // the approver always
     $bxGroups[] = [lang('menu_hr_title'), $bxBalPending > 0, [$bxManage]];
 }
 if (($is_hr == TRUE) || ($is_admin == TRUE)) {
