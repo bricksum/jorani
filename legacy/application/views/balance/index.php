@@ -53,11 +53,12 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days, $next
 </div>
 <?php } ?>
 <?php if (!$approver_set) { ?><div class="alert">승인자가 설정되지 않아 신청을 처리할 수 없습니다. 관리자에게 알려주세요.</div><?php } ?>
-<details class="bx-rules-fold"><summary>이월·선사용 규정 보기 (핸드북 「근무·휴가」)</summary><?php $this->load->view('balance/_rules'); ?></details>
-<?php $bxTab = $tab ?: ($mine ? 'mine' : 'new'); ?>
+<?php $this->load->view('balance/_rules'); ?>
+<?php $bxTab = $tab ?: ($mine ? 'mine' : 'advance'); ?>
 <nav class="bx-tabs" role="tablist">
   <a href="?tab=mine" data-tab="mine" role="tab">내 신청</a>
-  <a href="?tab=new" data-tab="new" role="tab">신청서 작성</a>
+  <a href="?tab=advance" data-tab="advance" role="tab">차년도 선사용 신청서</a>
+  <a href="?tab=carryover" data-tab="carryover" role="tab">이월 신청서</a>
 </nav>
 <section class="bx-panel bx-tabpane" data-pane="mine">
   <?php if (!$mine) { ?><p class="muted">신청 내역이 없습니다.</p><?php } else { $table($mine, false); } ?>
@@ -65,15 +66,10 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days, $next
 <section class="bx-panel bx-tabpane" data-pane="new">
   <p class="muted">작성하고 서명하면 승인자(<?php echo $approver_name !== '' ? html_escape($approver_name) : '미지정'; ?>)에게 바로 갑니다. 연차를 <strong>수당으로 받고 싶으면 아무것도 신청하지 않으면 됩니다.</strong></p>
   <?php echo form_open('balance/create', ['class' => 'bx-form', 'id' => 'bxNewRequest']); ?>
-    <fieldset class="bx-kind">
-      <legend>무엇을 신청하나요?</legend>
-      <label class="bx-kind-option"><input type="radio" name="kind" value="advance" checked>
-        <span><strong>차년도 선사용</strong> — 다음 연차 기간의 연차를 <strong>이번 연차 기간으로 당겨</strong> 씁니다 (누적 7일까지)<br>
-        <span class="bx-kind-periods">다음 연차 기간 <?php echo $periods ? html_escape($periods[2] . ' ~ ' . $periods[3]) : ''; ?>의 연차를<br>이번 연차 기간 <?php echo $periods ? html_escape($periods[0] . ' ~ ' . $periods[1]) : ''; ?>에 사용</span></span></label>
-      <label class="bx-kind-option"><input type="radio" name="kind" value="carryover">
-        <span><strong>이월</strong> — 이번 연차 기간에 남은 연차를 수당 대신 <strong>다음 연차 기간으로 넘깁니다</strong><br>
-        <span class="bx-kind-periods">이번 연차 기간 <?php echo $periods ? html_escape($periods[0] . ' ~ ' . $periods[1]) : ''; ?>의 남은 연차를<br>다음 연차 기간 <?php echo $periods ? html_escape($periods[2] . ' ~ ' . $periods[3]) : ''; ?>까지 사용</span></span></label>
-    </fieldset>
+    <?php // The tab picks the kind (the radios stay as the form field, hidden). ?>
+    <span hidden><input type="radio" name="kind" value="advance" checked><input type="radio" name="kind" value="carryover"></span>
+    <p class="bx-kind-note" data-for="advance"><strong>차년도 선사용</strong> — 다음 연차 기간(<?php echo $periods ? html_escape($periods[2] . ' ~ ' . $periods[3]) : ''; ?>)의 연차를 <strong>이번 연차 기간(<?php echo $periods ? html_escape($periods[0] . ' ~ ' . $periods[1]) : ''; ?>)으로 당겨</strong> 씁니다. 누적 7일까지입니다.</p>
+    <p class="bx-kind-note" data-for="carryover" hidden><strong>이월</strong> — 이번 연차 기간(<?php echo $periods ? html_escape($periods[0] . ' ~ ' . $periods[1]) : ''; ?>)에 남은 연차를 수당 대신 <strong>다음 연차 기간(<?php echo $periods ? html_escape($periods[2] . ' ~ ' . $periods[3]) : ''; ?>)으로 넘깁니다.</strong></p>
     <div class="bx-field">
       <label for="bxDays"><span data-for="advance">이번 연차 기간으로 당겨 쓸 일수</span><span data-for="carryover" hidden>다음 연차 기간으로 넘길 일수</span></label>
       <input id="bxDays" type="number" name="days" min="0.5" max="25" step="0.5" value="1" class="input-mini" required> <span class="muted">일 (0.5일 단위)</span>
@@ -102,7 +98,12 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days, $next
   (function () {
     var current = <?php echo json_encode($bxTab); ?>;
     function show(t) {
-      document.querySelectorAll('.bx-tabpane').forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== t; });
+      var pane = t === 'mine' ? 'mine' : 'new';
+      document.querySelectorAll('.bx-tabpane').forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== pane; });
+      if (pane === 'new') { // the two form tabs share one form: the tab sets its kind
+        var radio = document.querySelector('#bxNewRequest input[name=kind][value=' + t + ']');
+        radio.checked = true; radio.dispatchEvent(new Event('change'));
+      }
       document.querySelectorAll('.bx-tabs a').forEach(function (a) { var on = a.getAttribute('data-tab') === t; a.classList.toggle('is-active', on); a.setAttribute('aria-selected', on); });
     }
     document.querySelectorAll('.bx-tabs a').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); show(a.getAttribute('data-tab')); history.replaceState(null, '', '?tab=' + a.getAttribute('data-tab')); }); });

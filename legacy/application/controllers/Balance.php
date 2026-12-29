@@ -93,7 +93,7 @@ class Balance extends CI_Controller
                     ->like('description', '[차년도 선사용] ', 'after')->get('entitleddays')->row_array();
                 return (float) ($row['days'] ?? 0);
             })(),
-            'tab' => in_array($this->input->get('tab'), ['mine', 'new'], true) ? $this->input->get('tab') : null,
+            'tab' => in_array($this->input->get('tab'), ['mine', 'advance', 'carryover'], true) ? $this->input->get('tab') : null,
             'approver_name' => $approverId ? (function ($u) { return $u ? bx_fullname($u['firstname'], $u['lastname']) : ''; })(
                 $this->db->select('firstname, lastname')->where('id', $approverId)->get('users')->row_array()) : '',
         ]);
