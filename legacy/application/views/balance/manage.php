@@ -11,6 +11,7 @@ $filtered = $board['q'] !== '' || $board['status'] !== '' || $board['kind'] !== 
 <div class="row-fluid"><div class="span12 bx-balance">
 <h2>연차 이월·선사용 관리</h2>
 <?php echo $flash_partial_view; ?>
+<?php if ($approver_name !== '') { ?><p class="muted">승인·반려·승인 취소와 퇴직 정산 동의서 작성은 승인자(<?php echo html_escape($approver_name); ?>)만 할 수 있습니다. 이 화면은 열람용입니다.</p><?php } ?>
 
 <?php if ($awaiting) { ?>
 <div class="bx-tosign">

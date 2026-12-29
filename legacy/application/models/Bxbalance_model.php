@@ -253,17 +253,34 @@ class Bxbalance_model extends CI_Model
         return (float) ($row['days'] ?? 0);
     }
 
-    /**
-     * Carry-over days already taken out of the period starting $periodStart: an approved carry-over adds days to
-     * the next period but leaves this period's balance as it is, so several requests could each pass the
-     * balance check alone. $statuses picks which count; $exceptId leaves out the request being decided.
-     */
+    /** Advance days added to the period starting $periodStart (they are next year's leave, so not carry-over material). */
+    public function advancedIn(int $employeeId, string $periodStart): float
+    {
+        $row = $this->db->select_sum('days')->where('employee', $employeeId)->where('startdate', $periodStart)
+            ->like('description', '[차년도 선사용] ', 'after')->get('entitleddays')->row_array();
+        return (float) ($row['days'] ?? 0);
+    }
+
+    /** Carry-over days of the period starting $periodStart in the given statuses, without request $exceptId. */
     public function carriedOver(int $employeeId, string $periodStart, array $statuses, int $exceptId = 0): float
     {
         $row = $this->db->select_sum('days')->where('employee', $employeeId)->where('kind', 'carryover')
             ->where_in('status', $statuses)->where('created_at >=', $periodStart . ' 00:00:00')->where('id !=', $exceptId)
             ->get('bx_balance_requests')->row_array();
         return (float) ($row['days'] ?? 0);
+    }
+
+    /**
+     * How many days can still be carried over: the balance, less advance days (next year's leave cannot be carried
+     * into next year) and less carry-overs still in progress. An approved carry-over has already left the balance
+     * (decide() writes −N on this period), so only unsigned and pending ones are subtracted here.
+     */
+    public function carryable(int $employeeId, array $periods, int $exceptId = 0): float
+    {
+        [, $typeName] = $this->annualType($employeeId);
+        $this->load->model('leaves_model');
+        return max(0.0, (float) $this->leaves_model->getLeavesTypeBalanceForEmployee($employeeId, $typeName)
+            - $this->advancedIn($employeeId, $periods[0]) - $this->carriedOver($employeeId, $periods[0], ['unsigned', 'pending'], $exceptId));
     }
 
     /**
@@ -286,9 +303,9 @@ class Bxbalance_model extends CI_Model
         $this->load->model('leaves_model');
         $credit = (float) $this->leaves_model->getLeavesTypeBalanceForEmployee($employeeId, $typeName);
         if ($kind === 'carryover') {
-            $credit -= $this->carriedOver($employeeId, $periods[0], ['unsigned', 'pending', 'approved']);
+            $credit = $this->carryable($employeeId, $periods);
             if ($days > $credit) {
-                return ['error' => 'exceeds_balance', 'message' => 'Only unused days can be carried over.', 'credit' => max(0.0, $credit)];
+                return ['error' => 'exceeds_balance', 'message' => 'Only unused days can be carried over.', 'credit' => $credit];
             }
             $startdate = $enddate = null;
         } else {
@@ -344,15 +361,16 @@ class Bxbalance_model extends CI_Model
             return ['error' => 'not_approver', 'message' => 'Only the approver drafts a settlement consent.'];
         }
         // The approver writes the amount (operator 2026-12-29); it is not computed from a daily wage.
-        if ($days <= 0 || fmod($days * 2, 1.0) !== 0.0 || $amount <= 0 || !DateTime::createFromFormat('Y-m-d', $resignDate)) {
-            return ['error' => 'invalid_input', 'message' => 'days (0.5 steps), the amount and the resignation date are required.'];
+        $date = DateTime::createFromFormat('Y-m-d', $resignDate);
+        if ($days <= 0 || fmod($days * 2, 1.0) !== 0.0 || $amount <= 0 || !$date || $date->format('Y-m-d') !== $resignDate) {
+            return ['error' => 'invalid_settlement', 'message' => 'days (0.5 steps), the amount and a real resignation date are required.'];
         }
         $user = $this->db->where('id', $employeeId)->get('users')->row_array();
         if (!$user) {
             return ['error' => 'unknown_employee', 'message' => 'No user with this id.'];
         }
-        $advanced = $this->approvedAdvance($employeeId);
-        if ($days > $advanced) { // nothing to settle beyond the advance days that are approved and not yet deducted
+        $advanced = $this->settleable($employeeId);
+        if ($days > $advanced) { // nothing to settle beyond the approved advance days, less consents already sent
             return ['error' => 'no_advance', 'message' => 'More days than the approved advance not yet deducted.', 'advanced' => $advanced];
         }
         $payTarget = mb_substr(trim(strip_tags($payTarget)), 0, 100) ?: '퇴직월 급여';
@@ -364,6 +382,17 @@ class Bxbalance_model extends CI_Model
             'document' => $this->document('settlement', $user, $days, null, null, null, 0.0, $settlement),
         ]);
         return ['id' => (int) $this->db->insert_id(), 'status' => 'unsigned', 'amount' => $amount];
+    }
+
+    /**
+     * Advance days a settlement consent can still cover: every approved advance (also after its deduction began —
+     * handbook ⑧ covers leaving with less accrued than used), less consents waiting for an answer or agreed.
+     */
+    public function settleable(int $employeeId): float
+    {
+        $sum = fn(string $kind, array $statuses) => (float) ($this->db->select_sum('days')->where('employee', $employeeId)
+            ->where('kind', $kind)->where_in('status', $statuses)->get('bx_balance_requests')->row_array()['days'] ?? 0);
+        return max(0.0, $sum('advance', ['approved']) - $sum('settlement', ['unsigned', 'agreed']));
     }
 
     /** The employee declines a settlement consent: the company pays in full and asks for repayment. */
@@ -396,7 +425,7 @@ class Bxbalance_model extends CI_Model
         $this->db->where('id', $id)->where('status', 'unsigned')->where('drafted_by IS NOT NULL', null, false)
             ->update('bx_balance_requests', ['status' => 'recalled', 'decided_at' => self::now(), 'decided_by' => $approverId]);
         if ($this->db->affected_rows() !== 1) {
-            return ['error' => 'not_unsigned', 'message' => 'Already answered, or not a form the approver sent.', 'status' => $req['status']];
+            return ['error' => 'not_recallable', 'message' => 'Already answered, or not a form the approver sent.', 'status' => $req['status']];
         }
         return ['status' => 'recalled'];
     }
@@ -565,7 +594,7 @@ class Bxbalance_model extends CI_Model
             if ($req['kind'] === 'carryover') {
                 $this->load->model('leaves_model');
                 $credit = (float) $this->leaves_model->getLeavesTypeBalanceForEmployee($employeeId, $typeName)
-                    - $this->carriedOver($employeeId, $curStart, ['approved'], $id);
+                    - $this->advancedIn($employeeId, $curStart);
                 if ($days > $credit) { // leave was used, or another carry-over approved, since the employee signed
                     $this->db->trans_rollback();
                     return ['error' => 'exceeds_balance', 'message' => 'Fewer unused days are left than this form carries over.', 'credit' => max(0.0, $credit)];
@@ -577,6 +606,8 @@ class Bxbalance_model extends CI_Model
                 'type' => $typeId, 'days' => $d, 'description' => "$label $note",
             ]);
             if ($req['kind'] === 'carryover') {
+                // The days leave this period as they enter the next, so they cannot also be taken as leave now.
+                $row($curStart, $curEnd, -$days, '[이월 차감]');
                 $row($nextStart, $nextEnd, $days, '[이월]');
             } else {
                 $row($curStart, $curEnd, $days, '[차년도 선사용]');
@@ -617,12 +648,20 @@ class Bxbalance_model extends CI_Model
         $today = self::now('Y-m-d');
         $this->load->model('leaves_model');
         $balance = (float) $this->leaves_model->getLeavesTypeBalanceForEmployee($employeeId, $typeName, min(max($today, $start), $end));
-        // Requested leave is not in Jorani's balance yet, but it was asked for against these days too.
-        $future = $this->db->select('id, startdate, enddate, duration, status')->where('employee', $employeeId)->where('type', $typeId)
-            ->where_in('status', [LMS_REQUESTED, LMS_ACCEPTED])->where('startdate >', $today)
-            ->where('startdate >=', $start)->where('startdate <=', $end)->order_by('startdate', 'desc')->get('leaves')->result_array();
-        $requested = array_sum(array_map(fn($l) => (int) $l['status'] === LMS_REQUESTED ? (float) $l['duration'] : 0.0, $future));
-        $short = (float) $req['days'] - ($balance - $requested);
+        // Leave Jorani counts in this period: it lies wholly inside it (a leave across the period end is counted in
+        // neither, so cancelling it frees nothing). Requested leave is not in the balance yet but was asked for
+        // against these days; a cancellation request (5) still counts as taken and cannot be cancelled here.
+        $leaves = $this->db->select('id, startdate, enddate, duration, status')->where('employee', $employeeId)->where('type', $typeId)
+            ->where_in('status', [LMS_REQUESTED, LMS_ACCEPTED, LMS_CANCELLATION])->where('startdate >=', $start)->where('enddate <=', $end)
+            ->order_by('startdate', 'desc')->get('leaves')->result_array();
+        $requested = array_sum(array_map(fn($l) => (int) $l['status'] === LMS_REQUESTED ? (float) $l['duration'] : 0.0, $leaves));
+        $booked = array_sum(array_map(fn($l) => (float) $l['duration'], $leaves));
+        // Only a shortage that leave caused matters: a period that is short for another reason (next year's grant
+        // not entered yet, an advance deduction) must not block a revoke.
+        $short = min((float) $req['days'] - ($balance - $requested), $booked);
+        // Not started yet, requested before accepted, latest first.
+        $future = array_values(array_filter($leaves, fn($l) => $l['startdate'] > $today && (int) $l['status'] !== LMS_CANCELLATION));
+        usort($future, fn($a, $b) => [(int) $a['status'], $b['startdate']] <=> [(int) $b['status'], $a['startdate']]);
         $cancel = [];
         foreach ($future as $leave) {
             if ($short <= 0) {
@@ -655,13 +694,15 @@ class Bxbalance_model extends CI_Model
             return ['error' => 'used_already', 'message' => 'The days were already used by leave that has started.', 'short' => $plan['short']];
         }
         if ($plan['leaves']) { // sealed with the reason, so the record says which leave went with it
-            $reason = mb_substr($reason . ' / 함께 취소된 휴가: ' . implode(', ', array_map(
-                fn($l) => $l['startdate'] . '~' . $l['enddate'] . ' (' . rtrim(rtrim(number_format((float) $l['duration'], 1, '.', ''), '0'), '.') . '일)',
-                $plan['leaves'])), 0, 500);
+            $list = array_map(fn($l) => $l['startdate'] . '~' . $l['enddate'] . ' ('
+                . rtrim(rtrim(number_format((float) $l['duration'], 1, '.', ''), '0'), '.') . '일)', $plan['leaves']);
+            $shown = array_slice($list, 0, 8); // the column holds 500 characters; say how many more rather than cut one in half
+            $reason = mb_substr($reason, 0, 200) . ' / 함께 취소된 휴가: ' . implode(', ', $shown)
+                . (count($list) > 8 ? ' 외 ' . (count($list) - 8) . '건' : '');
         }
         $this->db->trans_start();
-        if ($plan['leaves']) {
-            $this->db->where_in('id', array_column($plan['leaves'], 'id'))->update('leaves', ['status' => LMS_CANCELED]);
+        foreach ($plan['leaves'] as $leave) { // Jorani's own status change, so the leave's history records it
+            $this->leaves_model->switchStatus((int) $leave['id'], LMS_CANCELED);
         }
         $this->db->where('employee', (int) $req['employee'])->like('description', '#' . $id . ' ', 'both')->delete('entitleddays');
         $removed = $this->db->affected_rows();

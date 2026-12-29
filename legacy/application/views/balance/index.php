@@ -75,7 +75,7 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days, $next
       <label for="bxDays"><span data-for="advance">이번 연차 기간으로 당겨 쓸 일수</span><span data-for="carryover" hidden>다음 연차 기간으로 넘길 일수</span></label>
       <input id="bxDays" type="number" name="days" min="0.5" max="25" step="0.5" value="1" class="input-mini" required> <span class="muted">일 (0.5일 단위)</span>
       <p class="muted" data-for="advance">승인되면 이번 기간에 더해지고 다음 기간에서 같은 일수가 빠집니다. 휴가 자체는 승인 뒤 평소처럼 「휴가 신청」으로 등록합니다.</p>
-      <p class="muted" data-for="carryover" hidden>지금 쓸 수 있는 연차 <?php echo $days($credit); ?><?php echo $carry_open > 0 ? ' 중 이미 이월 신청한 ' . $days($carry_open) . '을 뺀 ' . $days(max(0, $credit - $carry_open)) : ''; ?> 안에서만 넘길 수 있습니다.</p>
+      <p class="muted" data-for="carryover" hidden>지금 이월할 수 있는 일수는 <strong><?php echo $days($carryable); ?></strong>입니다<?php echo $carryable < $credit ? ' (쓸 수 있는 연차 ' . $days($credit) . '에서 진행 중인 이월과 당겨 쓴 선사용 일수를 뺀 값)' : ''; ?>. 이월이 승인되면 그 일수는 이번 기간에 쓸 수 없게 됩니다.</p>
     </div>
     <div class="bx-field" data-for="carryover" hidden>
       <label class="checkbox bx-choice"><input type="checkbox" name="choice_ack" value="1"> 남은 연차를 사용기한 뒤 <strong>수당으로 받을 수 있음</strong>을 알고, 수당 대신 이월하는 것을 본인이 선택합니다.</label>
@@ -133,7 +133,7 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days, $next
       var kind = form.querySelector('input[name=kind]:checked').value;
       form.querySelectorAll('[data-for]').forEach(function (el) { el.hidden = el.getAttribute('data-for') !== kind; });
       // What the server would refuse is refused here first, so the drawn signature is not lost to a redirect.
-      var left = kind === 'carryover' ? <?php echo json_encode(max(0, $credit - $carry_open)); ?> : <?php echo json_encode(max(0, $limit - $outstanding)); ?>;
+      var left = kind === 'carryover' ? <?php echo json_encode($carryable); ?> : <?php echo json_encode(max(0, $limit - $outstanding)); ?>;
       form.querySelector('input[name=days]').max = Math.max(0.5, left);
       form.querySelector('input[name=choice_ack]').required = kind === 'carryover';
       load();

@@ -14,18 +14,20 @@ if (!defined('BASEPATH')) {
 class Balance extends CI_Controller
 {
     private const MESSAGES = [
-        'exceeds_balance' => '남은 연차보다 많이 이월할 수 없습니다. (이미 신청한 이월 포함)',
-        'no_advance' => '이 직원에게 승인되어 아직 차감되지 않은 선사용 일수보다 많습니다. 정산할 선사용이 있는지 확인해 주세요.',
+        'exceeds_balance' => '이월할 수 있는 일수를 넘었습니다. 이미 신청한 이월과 당겨 쓴(선사용) 일수는 이월할 수 없습니다.',
+        'no_advance' => '이 직원의 승인된 선사용 일수(이미 보낸 정산 동의서 제외)보다 많습니다. 정산할 선사용이 있는지 확인해 주세요.',
         'period_ended' => '이 신청서가 서명된 연차 기간이 이미 끝났습니다. 반려하고 새로 신청받아 주세요.',
         'used_already' => '이 신청으로 생긴 연차를 이미 지난 휴가에 썼기 때문에 승인을 취소할 수 없습니다. 지난 휴가는 취소되지 않습니다.',
         'advance_limit' => '차년도 선사용은 누적 7일(진행 중인 신청 포함)까지입니다.',
         'no_contract' => '휴가 규칙(계약)이 지정되지 않았습니다. 관리자에게 문의하세요.',
-        'invalid_input' => '입력값을 확인해 주세요. 일수는 0.5일 단위이고, 금액은 0보다 커야 합니다.',
+        'invalid_input' => '입력값을 확인해 주세요. 일수는 0.5일 단위입니다.',
+        'invalid_settlement' => '입력값을 확인해 주세요. 일수는 0.5일 단위, 금액은 0보다 커야 하고, 퇴직일은 실제 날짜여야 합니다.',
+        'not_recallable' => '이미 답했거나, 승인자가 보낸 문서가 아니어서 회수할 수 없습니다.',
         'invalid_signature' => '서명을 그려 주세요.',
         'signature_required' => '승인하려면 서명이 필요합니다.',
         'not_approver' => '이 신청의 승인자가 아닙니다.',
         'not_pending' => '이미 처리됐거나 아직 신청자 서명 전입니다.',
-        'not_owner' => '본인 신청만 서명할 수 있습니다.',
+        'not_owner' => '본인 문서만 처리할 수 있습니다.',
         'not_unsigned' => '이미 서명했거나 답한 문서입니다.',
         'unknown_request' => '신청을 찾을 수 없습니다.',
         'unknown_employee' => '직원을 찾을 수 없습니다.',
@@ -76,6 +78,7 @@ class Balance extends CI_Controller
     {
         $this->auth->checkIfOperationIsAllowed('list_leaves');
         $me = $this->me();
+        $this->bxbalance_model->expireDrafts();
         [, $typeName] = $this->bxbalance_model->annualType($me);
         $this->load->model('leaves_model');
         $approverId = $this->bxbalance_model->approverId();
@@ -84,7 +87,7 @@ class Balance extends CI_Controller
             'credit' => (float) $this->leaves_model->getLeavesTypeBalanceForEmployee($me, $typeName),
             'outstanding' => $this->bxbalance_model->outstandingAdvance($me),
             'advance_approved' => $this->bxbalance_model->approvedAdvance($me),
-            'carry_open' => ($p = $this->bxbalance_model->periods($me)) ? $this->bxbalance_model->carriedOver($me, $p[0], ['unsigned', 'pending', 'approved']) : 0.0,
+            'carryable' => ($p = $this->bxbalance_model->periods($me)) ? $this->bxbalance_model->carryable($me, $p) : 0.0,
             'limit' => Bxbalance_model::ADVANCE_LIMIT,
             'mine' => $this->bxbalance_model->listing(['employee' => $me]),
             'is_approver' => $approverId !== null && $approverId === $me,
@@ -113,8 +116,13 @@ class Balance extends CI_Controller
             redirect('notfound');
         }
         $me = $this->me();
-        $isApprover = $this->bxbalance_model->approverId() === $me;
+        $approverId = $this->bxbalance_model->approverId();
+        $isApprover = $approverId === $me;
+        $this->bxbalance_model->expireDrafts();
+        $this->load->model('users_model');
         $this->render('balance/manage', [
+            'approver_name' => $approverId && !$isApprover
+                ? (function ($u) { return bx_fullname($u['firstname'], $u['lastname']); })($this->users_model->getUsers($approverId)) : '',
             'title' => '연차 이월·선사용 관리',
             'board' => $this->board(),
             'answered' => $isApprover ? array_values(array_filter($this->bxbalance_model->listing(['kind' => 'settlement']),
@@ -228,6 +236,7 @@ class Balance extends CI_Controller
             'others' => $others,
             'periods' => $periods,
             'ended' => $periods !== null && Bxbalance_model::now('Y-m-d') > $periods[1],
+            'carryable' => $req['kind'] === 'carryover' && $periods ? $this->bxbalance_model->carryable($employee, $periods, (int) $req['id']) : null,
         ];
     }
 
@@ -264,6 +273,10 @@ class Balance extends CI_Controller
     {
         $this->auth->checkIfOperationIsAllowed('list_leaves');
         $old = $this->bxbalance_model->get($id);
+        if (trim((string) $this->input->post('reason')) === '') {
+            $this->flash(['error' => 'reason_required'], '');
+            redirect('balance/view/' . $id);
+        }
         // One transaction: if the corrected form is refused (over the balance or the cap, bad days), the approved
         // request and its entitled days stay exactly as they were.
         $this->db->trans_begin();
@@ -282,7 +295,8 @@ class Balance extends CI_Controller
         }
         $this->db->where('id', $new['id'])->update('bx_balance_requests', ['replaces' => $id]);
         $this->db->trans_commit();
-        $this->flash($new, '기존 신청을 취소하고, 고친 신청서를 신청자에게 보냈습니다. 신청자가 서명하면 승인 단계로 넘어갑니다.');
+        $this->flash($new, '기존 신청을 취소하고, 고친 신청서를 신청자에게 보냈습니다. 신청자가 서명하면 승인 단계로 넘어갑니다.'
+            . (!empty($r['leaves_cancelled']) ? ' 기존 연차로 잡혀 있던 휴가 ' . (int) $r['leaves_cancelled'] . '건도 함께 취소했습니다.' : ''));
         redirect(isset($new['id']) ? 'balance/view/' . (int) $new['id'] : 'balance/view/' . $id);
     }
 
@@ -316,6 +330,11 @@ class Balance extends CI_Controller
     public function sign(int $id): void
     {
         $this->auth->checkIfOperationIsAllowed('list_leaves');
+        $req = $this->bxbalance_model->get($id);
+        if ($req && $req['kind'] === 'carryover' && $this->input->post('choice_ack') !== '1') {
+            $this->flash(['error' => 'choice_required'], ''); // the same confirmation the web form asks for
+            redirect('balance/view/' . $id);
+        }
         $r = $this->bxbalance_model->sign($id, $this->me(), (string) $this->input->post('signature'), (string) $this->input->ip_address());
         $this->flash($r, ($r['status'] ?? '') === 'agreed' ? '서명하고 동의했습니다.' : '서명했습니다. 승인자에게 Slack으로 알림이 갑니다.');
         redirect('balance/view/' . $id);

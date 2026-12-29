@@ -248,6 +248,9 @@ class Bxapi extends MY_RestController
             'withdrawn' => $this->bxbalance_model->listing(['status' => 'withdrawn', 'withdraw_notified' => 0, 'notified' => 1]),
             // unsigned forms to remind the employee of (which=remind); they expire EXPIRE_DAYS after creation
             'to_remind' => $this->bxbalance_model->toRemind(),
+            // for the employee: a form sent to them was recalled by the approver, or expired unsigned (which=withdraw)
+            'closed' => array_values(array_filter($this->bxbalance_model->listing(['withdraw_notified' => 0]),
+                fn($r) => in_array($r['status'], ['recalled', 'expired'], true))),
             'expire_days' => Bxbalance_model::EXPIRE_DAYS,
         ]);
     }
