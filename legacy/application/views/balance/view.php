@@ -3,7 +3,7 @@
  * bricksum: one carry-over or next-year-leave-early request — the document as signed, both signatures, and
  * the sign / approve actions (controllers/Balance.php).
  */
-$state = ['unsigned' => '서명 대기', 'pending' => '승인 대기', 'approved' => '승인됨', 'rejected' => '반려됨', 'agreed' => '동의함', 'declined' => '동의 안 함', 'revoked' => '취소'];
+$state = ['unsigned' => '서명 대기', 'pending' => '승인 대기', 'approved' => '승인됨', 'rejected' => '반려됨', 'agreed' => '동의함', 'declined' => '동의 안 함', 'revoked' => '취소', 'withdrawn' => '철회'];
 $isSettlement = $req['kind'] === 'settlement';
 $sealMark = fn($ok) => $ok === null ? '' : ($ok ? '<span class="bx-seal-ok">✓ 봉인 일치</span>' : '<span class="bx-seal-bad">✗ 봉인 불일치 — 서명 후 내용이 바뀌었습니다</span>');
 $sig = function (?string $img, ?string $at, ?string $ip, string $who, ?array $user) { ?>
@@ -66,6 +66,12 @@ $sig = function (?string $img, ?string $at, ?string $ip, string $who, ?array $us
     <button type="submit" class="btn btn-primary">서명하고 신청</button>
   <?php echo form_close(); ?>
   <?php } ?>
+<?php } ?>
+
+<?php if ($can_withdraw) { ?>
+  <?php echo form_open('balance/withdraw/' . (int) $req['id'], ['class' => 'bx-noprint', 'style' => 'margin:8px 0 16px', 'onsubmit' => "return confirm('이 신청을 철회할까요? 철회하면 승인 절차가 멈춥니다.')"]); ?>
+    <button type="submit" class="btn">신청 철회</button> <span class="muted">승인 전까지 본인이 철회할 수 있습니다.</span>
+  <?php echo form_close(); ?>
 <?php } ?>
 
 <?php if ($can_decide) { ?>

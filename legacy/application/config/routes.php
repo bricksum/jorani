@@ -284,6 +284,7 @@ $route['balance/sign/(:num)']['POST'] = 'balance/sign/$1';
 $route['balance/settlement']['POST'] = 'balance/settlement';
 $route['balance/preview'] = 'balance/preview';
 $route['balance/manage'] = 'balance/manage';
+$route['balance/withdraw/(:num)']['POST'] = 'balance/withdraw/$1';
 $route['balance/decline/(:num)']['POST'] = 'balance/decline/$1';
 $route['balance/revoke/(:num)']['POST'] = 'balance/revoke/$1';
 $route['balance/correct/(:num)']['POST'] = 'balance/correct/$1';

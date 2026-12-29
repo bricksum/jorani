@@ -355,6 +355,31 @@ class Bxbalance_model extends CI_Model
         return ['status' => 'declined'];
     }
 
+    /** The employee withdraws their own carry-over or advance request before it is decided (unsigned or pending). */
+    public function withdraw(int $id, int $employeeId): array
+    {
+        $req = $this->get($id);
+        if (!$req || $req['kind'] === 'settlement') {
+            return ['error' => 'unknown_request', 'message' => 'No such request.'];
+        }
+        if ((int) $req['employee'] !== $employeeId) {
+            return ['error' => 'not_owner', 'message' => 'Only the employee withdraws their own request.'];
+        }
+        // The status in the WHERE keeps a withdrawal from overwriting an approval that landed in between.
+        $this->db->where('id', $id)->where_in('status', ['unsigned', 'pending'])
+            ->update('bx_balance_requests', ['status' => 'withdrawn', 'decided_at' => self::now(), 'decided_by' => $employeeId]);
+        if ($this->db->affected_rows() !== 1) {
+            return ['error' => 'not_pending', 'message' => 'Already decided.', 'status' => $req['status']];
+        }
+        return ['status' => 'withdrawn'];
+    }
+
+    /** How many requests wait for this person's approval signature (0 unless they are the approver). */
+    public function pendingFor(int $userId): int
+    {
+        return $this->approverId() === $userId ? (int) $this->db->where('status', 'pending')->count_all_results('bx_balance_requests') : 0;
+    }
+
     /** The employee signs a request made without a signature (from Slack). */
     public function sign(int $id, int $employeeId, ?string $signature, string $ip = ''): array
     {

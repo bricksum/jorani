@@ -39,6 +39,10 @@ $this->lang->load('menu', $language); ?>
 $bxKo = ($language_code ?? 'en') === 'ko';
 $bxOvertime = $this->config->item('disable_overtime') === FALSE;
 $bxGlobalCals = ($is_hr == TRUE) || ($is_admin == TRUE) || ($this->config->item('hide_global_cals_to_users') === FALSE);
+$bxCI =& get_instance();
+$bxCI->load->model('bxbalance_model');
+$bxBalPending = $bxCI->bxbalance_model->pendingFor((int) $bxCI->session->userdata('id')); // badge on balance/manage, approver only
+$bxManage = ['balance/manage', $bxKo ? '연차 이월·선사용 관리' : 'Carry-over and advance (manage)', $bxBalPending]; // bricksum: Balance::manage
 $bxGroups = [];
 $bxGroups[] = [lang('menu_requests_leaves'), TRUE, [
     ['leaves/counters', lang('menu_leaves_counters'), 0],
@@ -68,7 +72,7 @@ if ($bxOvertime) {
     ]];
 }
 if ($is_hr == TRUE) {
-    $bxGroups[] = [lang('menu_hr_title'), FALSE, [
+    $bxGroups[] = [lang('menu_hr_title'), $bxBalPending > 0, [ // open while something waits, so the badge shows
         ['hr/employees', lang('menu_hr_list_employees'), 0],
         ['organization', lang('menu_hr_list_organization'), 0],
         ['contracts', lang('menu_hr_list_contracts'), 0],
@@ -76,10 +80,10 @@ if ($is_hr == TRUE) {
         ['reports/balance', lang('menu_hr_report_leave_balance'), 0],
         ['reports/leaves', lang('menu_hr_report_leaves'), 0],
         ['reports', lang('menu_hr_reports_divider'), 0],
-        ['balance/manage', $bxKo ? '연차 이월·선사용 관리' : 'Carry-over and advance (manage)', 0], // bricksum: Balance::manage
+        $bxManage,
     ]];
 } elseif ($is_admin == TRUE) {
-    $bxGroups[] = [lang('menu_hr_title'), FALSE, [['balance/manage', $bxKo ? '연차 이월·선사용 관리' : 'Carry-over and advance (manage)', 0]]];
+    $bxGroups[] = [lang('menu_hr_title'), $bxBalPending > 0, [$bxManage]];
 }
 if (($is_hr == TRUE) || ($is_admin == TRUE)) {
     $items = [['users', lang('menu_admin_list_users'), 0], ['leavetypes', lang('menu_hr_list_leaves_type'), 0],

@@ -4,7 +4,7 @@
  * request (sent straight to the approver). Approvals live on balance/manage (HR menu).
  */
 $kind = ['carryover' => '이월', 'advance' => '차년도 선사용', 'settlement' => '퇴직 정산 동의서'];
-$state = ['unsigned' => '서명 대기', 'pending' => '승인 대기', 'approved' => '승인됨', 'rejected' => '반려됨', 'agreed' => '동의함', 'declined' => '동의 안 함', 'revoked' => '취소'];
+$state = ['unsigned' => '서명 대기', 'pending' => '승인 대기', 'approved' => '승인됨', 'rejected' => '반려됨', 'agreed' => '동의함', 'declined' => '동의 안 함', 'revoked' => '취소', 'withdrawn' => '철회'];
 $next = fn($r) => ['unsigned' => '신청자 서명', 'pending' => '승인자 서명'][$r['status']] ?? '—';
 $days = fn($d) => rtrim(rtrim(number_format((float) $d, 1, '.', ''), '0'), '.') . '일';
 $table = function (array $rows, bool $withName) use ($kind, $state, $days, $next) { ?>

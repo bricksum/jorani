@@ -76,6 +76,8 @@ class Pages extends CI_Controller
             ->where('users.manager', $userId)->where('leaves.status', 2)
             ->order_by('leaves.startdate', 'asc')->limit(5)->get()->result_array();
         $waitingCount = (int) $this->leaves_model->countLeavesRequestedToManager($userId);
+        $this->load->model('bxbalance_model');
+        $balanceWaiting = $this->bxbalance_model->pendingFor((int) $userId); // carry-over/advance forms to approve
 
         // Away in the next 14 days: accepted and requested leave of active people, without the leave type
         $people = $this->db->select('id, firstname, lastname')->from('users')->where('active', 1)
@@ -92,7 +94,7 @@ class Pages extends CI_Controller
             }
         }
         return ['bx_today' => $today, 'bx_balances' => $balances, 'bx_mine' => $mine, 'bx_waiting' => $waiting,
-            'bx_waiting_count' => $waitingCount, 'bx_people' => $people, 'bx_away' => $away, 'bx_off' => $off];
+            'bx_waiting_count' => $waitingCount, 'bx_balance_waiting' => $balanceWaiting, 'bx_people' => $people, 'bx_away' => $away, 'bx_off' => $off];
     }
 
     /**

@@ -118,19 +118,25 @@ class Balance extends CI_Controller
         ]);
     }
 
-    /** Every request as a board for the approver and HR: ?q= matches the title or the applicant, ?page= pages by 15. */
+    /** Every request as a board for the approver and HR: ?q= matches the title or the applicant, ?status= and ?kind= filter, ?page= pages by 15. */
     private function board(): array
     {
         $per = 15;
         $q = trim((string) $this->input->get('q'));
         // shortcut: filters and pages in PHP over listing(); fine for a few hundred rows, move to SQL LIMIT/LIKE beyond that
-        $rows = array_values(array_filter($this->bxbalance_model->listing(), function ($r) use ($q) {
+        $status = (string) $this->input->get('status');
+        $kind = (string) $this->input->get('kind');
+        $rows = array_values(array_filter($this->bxbalance_model->listing(), function ($r) use ($q, $status, $kind) {
+            if (($status !== '' && $r['status'] !== $status) || ($kind !== '' && $r['kind'] !== $kind)) {
+                return false;
+            }
             return $q === '' || mb_stripos(self::title($r) . ' ' . bx_fullname($r['firstname'], $r['lastname']), $q) !== false
                 || mb_stripos($r['firstname'] . $r['lastname'], str_replace(' ', '', $q)) !== false;
         }));
         $pages = max(1, (int) ceil(count($rows) / $per));
         $page = min($pages, max(1, (int) $this->input->get('page')));
-        return ['rows' => array_slice($rows, ($page - 1) * $per, $per), 'q' => $q, 'page' => $page, 'pages' => $pages, 'total' => count($rows)];
+        return ['rows' => array_slice($rows, ($page - 1) * $per, $per), 'q' => $q, 'status' => $status, 'kind' => $kind,
+            'page' => $page, 'pages' => $pages, 'total' => count($rows)];
     }
 
     /** A request's board title, e.g. "차년도 선사용 신청 1일". */
@@ -175,6 +181,8 @@ class Balance extends CI_Controller
             'approver' => $req['decided_by'] ? $this->users_model->getUsers((int) $req['decided_by']) : null,
             'can_sign' => $req['status'] === 'unsigned' && (int) $req['employee'] === $this->me(),
             'can_decide' => $req['status'] === 'pending' && $approverId === $this->me(), // own requests too (제12항)
+            'can_withdraw' => in_array($req['status'], ['unsigned', 'pending'], true) && $req['kind'] !== 'settlement'
+                && (int) $req['employee'] === $this->me(),
             'can_revoke' => $req['status'] === 'approved' && $req['kind'] !== 'settlement' && $approverId === $this->me(),
             'grants' => $this->db->select('startdate, enddate, days, description')->where('employee', (int) $req['employee'])
                 ->like('description', '#' . $id . ' ', 'both')->order_by('startdate')->get('entitleddays')->result_array(),
@@ -242,6 +250,15 @@ class Balance extends CI_Controller
         $this->auth->checkIfOperationIsAllowed('list_leaves');
         $r = $this->bxbalance_model->declineSettlement($id, $this->me());
         $this->flash($r, '동의하지 않음으로 기록했습니다. 임금은 전액 지급되고, 정산 금액은 퇴직일부터 14일 이내에 반환합니다.');
+        redirect('balance/view/' . $id);
+    }
+
+    /** The employee withdraws their own request before it is decided. */
+    public function withdraw(int $id): void
+    {
+        $this->auth->checkIfOperationIsAllowed('list_leaves');
+        $r = $this->bxbalance_model->withdraw($id, $this->me());
+        $this->flash($r, '신청을 철회했습니다.');
         redirect('balance/view/' . $id);
     }
 

@@ -3,8 +3,10 @@
  * bricksum: HR menu › 연차 이월·선사용 관리 (Balance::manage) — every request as a searchable, paged board, what
  * waits for the approver's signature, and the settlement consent form. Own requests stay on balance (leave menu).
  */
-$state = ['unsigned' => '서명 대기', 'pending' => '승인 대기', 'approved' => '승인됨', 'rejected' => '반려됨', 'agreed' => '동의함', 'declined' => '동의 안 함', 'revoked' => '취소'];
-$qs = fn($n) => '?' . http_build_query(['q' => $board['q'], 'page' => $n]);
+$state = ['unsigned' => '서명 대기', 'pending' => '승인 대기', 'approved' => '승인됨', 'rejected' => '반려됨', 'agreed' => '동의함', 'declined' => '동의 안 함', 'revoked' => '취소', 'withdrawn' => '철회'];
+$kind = ['carryover' => '이월', 'advance' => '차년도 선사용', 'settlement' => '퇴직 정산 동의서'];
+$qs = fn($n) => '?' . http_build_query(array_filter(['q' => $board['q'], 'status' => $board['status'], 'kind' => $board['kind']], 'strlen') + ['page' => $n]);
+$filtered = $board['q'] !== '' || $board['status'] !== '' || $board['kind'] !== '';
 ?>
 <div class="row-fluid"><div class="span12 bx-balance">
 <h2>연차 이월·선사용 관리</h2>
@@ -25,8 +27,10 @@ $qs = fn($n) => '?' . http_build_query(['q' => $board['q'], 'page' => $n]);
 <section class="bx-panel">
   <form class="bx-board-search" method="get" action="<?php echo base_url(); ?>balance/manage">
     <input type="search" name="q" value="<?php echo html_escape($board['q']); ?>" placeholder="제목 또는 신청자" aria-label="제목 또는 신청자로 검색">
+    <select name="status" aria-label="상태" onchange="this.form.submit()"><option value="">상태 전체</option><?php foreach ($state as $k => $label) { ?><option value="<?php echo $k; ?>"<?php echo $board['status'] === $k ? ' selected' : ''; ?>><?php echo $label; ?></option><?php } ?></select>
+    <select name="kind" aria-label="종류" onchange="this.form.submit()"><option value="">종류 전체</option><?php foreach ($kind as $k => $label) { ?><option value="<?php echo $k; ?>"<?php echo $board['kind'] === $k ? ' selected' : ''; ?>><?php echo $label; ?></option><?php } ?></select>
     <button type="submit" class="btn">검색</button>
-    <?php if ($board['q'] !== '') { ?><a href="<?php echo base_url(); ?>balance/manage">전체 보기</a><?php } ?>
+    <?php if ($filtered) { ?><a href="<?php echo base_url(); ?>balance/manage">전체 보기</a><?php } ?>
     <span class="muted">총 <?php echo (int) $board['total']; ?>건</span>
   </form>
   <table class="table table-bordered table-condensed bx-balance-list bx-board">
