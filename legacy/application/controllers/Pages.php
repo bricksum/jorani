@@ -94,7 +94,8 @@ class Pages extends CI_Controller
             }
         }
         return ['bx_today' => $today, 'bx_balances' => $balances, 'bx_mine' => $mine, 'bx_waiting' => $waiting,
-            'bx_waiting_count' => $waitingCount, 'bx_balance_waiting' => $balanceWaiting, 'bx_people' => $people, 'bx_away' => $away, 'bx_off' => $off];
+            'bx_waiting_count' => $waitingCount, 'bx_balance_waiting' => $balanceWaiting,
+            'bx_to_sign' => $this->bxbalance_model->toSignCount((int) $userId), 'bx_people' => $people, 'bx_away' => $away, 'bx_off' => $off];
     }
 
     /**

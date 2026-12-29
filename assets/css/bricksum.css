@@ -731,3 +731,11 @@ img[src$="assets/images/day.png"], img[src$="assets/images/morning.png"], img[sr
 .bx-board td, .bx-board th { text-align: center; vertical-align: middle; }
 .bx-board td.bx-board-title, .bx-board th:nth-child(2) { text-align: left; }
 .bx-board tr.bx-board-pending td { background: #fff8e6; }
+
+/* balance: warnings, the approver's "before you approve" box */
+.bx-warn { margin: 10px 0; padding: 10px 12px; border: 1px solid #f0d58a; border-left: 3px solid #d39e00; border-radius: 8px; background: #fffaf0; }
+.bx-warn ul { margin: 6px 0 0 18px; }
+.bx-summary-list { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0 0 8px; }
+.bx-summary-list dt { color: var(--muted); font-weight: 500; }
+.bx-summary-list dd { margin: 0; }
+@media (max-width: 600px) { .bx-summary-list { grid-template-columns: 1fr; gap: 2px; } .bx-summary-list dd { margin-bottom: 8px; } }

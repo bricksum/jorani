@@ -47,7 +47,8 @@ $bxGroups = [];
 $bxGroups[] = [lang('menu_requests_leaves'), TRUE, [
     ['leaves/counters', lang('menu_leaves_counters'), 0],
     ['leaves', lang('menu_leaves_list_requests'), 0],
-    ['balance', $bxKo ? '연차 이월·선사용' : 'Carry-over and advance', 0], // bricksum: controllers/Balance.php
+    ['balance', $bxKo ? '연차 이월·선사용' : 'Carry-over and advance', // bricksum: controllers/Balance.php; badge = documents to sign
+        $bxCI->bxbalance_model->toSignCount((int) $bxCI->session->userdata('id'))],
 ]];
 if ($is_manager == TRUE) {
     $items = [['requests', lang('menu_validation_leaves'), (int) $requested_leaves_count]];

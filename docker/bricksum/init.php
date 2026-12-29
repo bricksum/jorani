@@ -90,6 +90,12 @@ $migrate = static function () use ($pdo): void {
         'revoke_hash' => "CHAR(64) NULL",
         'revoke_notified' => "TINYINT NOT NULL DEFAULT 0",
         'replaces' => "INT NULL",
+        // 2026-12-29 (flow review): why a request was rejected; the last reminder to sign; whether the approver was
+        // told of a settlement answer or of a withdrawal.
+        'reject_reason' => "VARCHAR(500) NULL",
+        'sign_reminded_at' => "DATETIME NULL",
+        'answer_notified' => "TINYINT NOT NULL DEFAULT 0",
+        'withdraw_notified' => "TINYINT NOT NULL DEFAULT 0",
     ];
     // What the Slack bot has already announced from the diagnostic page (one row per kind and record).
     $pdo->exec("CREATE TABLE IF NOT EXISTS bx_notified (

@@ -57,7 +57,7 @@ $base = base_url();
     </section>
   <?php } ?>
 
-  <section class="bx-card <?php echo ($is_manager == TRUE || $bx_balance_waiting > 0) ? 'bx-c8' : 'bx-c12'; ?>">
+  <section class="bx-card <?php echo ($is_manager == TRUE || $bx_balance_waiting > 0 || $bx_to_sign > 0) ? 'bx-c8' : 'bx-c12'; ?>">
     <h2><?php echo $t['mine']; ?><a href="<?php echo $base; ?>leaves"><?php echo $t['all']; ?></a></h2>
     <?php if (count($bx_mine) === 0) { ?>
       <p class="bx-empty"><?php echo $t['none_mine']; ?> <a href="<?php echo $base; ?>leaves/create"><?php echo $t['request']; ?></a></p>
@@ -73,13 +73,18 @@ $base = base_url();
     <?php } ?>
   </section>
 
-  <?php if ($is_manager == TRUE || $bx_balance_waiting > 0) { ?>
+  <?php if ($is_manager == TRUE || $bx_balance_waiting > 0 || $bx_to_sign > 0) { ?>
     <section class="bx-card bx-c4">
-      <h2><?php echo $t['waiting']; ?><a href="<?php echo $base; ?>requests"><?php echo $t['all']; ?></a></h2>
-      <?php if (count($bx_waiting) === 0 && $bx_balance_waiting === 0) { ?>
+      <h2><?php echo $is_manager == TRUE ? $t['waiting'] : ($ko ? '내가 할 일' : 'To do'); ?><?php if ($is_manager == TRUE) { ?><a href="<?php echo $base; ?>requests"><?php echo $t['all']; ?></a><?php } ?></h2>
+      <?php if (count($bx_waiting) === 0 && $bx_balance_waiting === 0 && $bx_to_sign === 0) { ?>
         <p class="bx-empty"><?php echo $t['none_wait']; ?></p>
       <?php } else { ?>
         <ul class="bx-rows">
+          <?php if ($bx_to_sign > 0) { ?>
+            <li><span class="bx-what" style="color: inherit;"><?php echo $ko ? '내가 서명할 문서' : 'Documents to sign'; ?>
+                <span style="color: var(--muted);">· <?php echo (int) $bx_to_sign; ?><?php echo $ko ? '건' : ''; ?></span></span>
+              <a class="btn" href="<?php echo $base; ?>balance"><?php echo $ko ? '확인' : 'Open'; ?></a></li>
+          <?php } ?>
           <?php if ($bx_balance_waiting > 0) { ?>
             <li><span class="bx-what" style="color: inherit;"><?php echo $ko ? '연차 이월·선사용' : 'Carry-over / advance'; ?>
                 <span style="color: var(--muted);">· <?php echo (int) $bx_balance_waiting; ?><?php echo $ko ? '건' : ''; ?></span></span>

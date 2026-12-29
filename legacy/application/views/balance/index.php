@@ -4,8 +4,8 @@
  * request (sent straight to the approver). Approvals live on balance/manage (HR menu).
  */
 $kind = ['carryover' => '이월', 'advance' => '차년도 선사용', 'settlement' => '퇴직 정산 동의서'];
-$state = ['unsigned' => '서명 대기', 'pending' => '승인 대기', 'approved' => '승인됨', 'rejected' => '반려됨', 'agreed' => '동의함', 'declined' => '동의 안 함', 'revoked' => '취소', 'withdrawn' => '철회'];
-$next = fn($r) => ['unsigned' => '신청자 서명', 'pending' => '승인자 서명'][$r['status']] ?? '—';
+$state = ['unsigned' => '서명 대기', 'pending' => '승인 대기', 'approved' => '승인됨', 'rejected' => '반려됨', 'agreed' => '동의함', 'declined' => '동의 안 함', 'revoked' => '승인 취소됨', 'withdrawn' => '철회', 'expired' => '만료', 'recalled' => '회수'];
+$next = fn($r) => ['unsigned' => $r['kind'] === 'settlement' ? '본인 서명(동의)' : '본인 서명', 'pending' => '승인자 서명'][$r['status']] ?? '—';
 $days = fn($d) => rtrim(rtrim(number_format((float) $d, 1, '.', ''), '0'), '.') . '일';
 $table = function (array $rows, bool $withName) use ($kind, $state, $days, $next) { ?>
 <table class="table table-bordered table-condensed bx-balance-list">
@@ -69,6 +69,7 @@ $table = function (array $rows, bool $withName) use ($kind, $state, $days, $next
     <?php // The tab picks the kind (the radios stay as the form field, hidden). ?>
     <span hidden><input type="radio" name="kind" value="advance" checked><input type="radio" name="kind" value="carryover"></span>
     <p class="bx-kind-note" data-for="advance"><strong>차년도 선사용</strong> — 다음 연차 기간(<?php echo $periods ? html_escape($periods[2] . ' ~ ' . $periods[3]) : ''; ?>)의 연차를 <strong>이번 연차 기간(<?php echo $periods ? html_escape($periods[0] . ' ~ ' . $periods[1]) : ''; ?>)으로 당겨</strong> 씁니다. 누적 7일까지입니다.</p>
+    <?php if ($credit > 0) { ?><p class="bx-warn" data-for="advance">지금 쓸 수 있는 연차가 <?php echo $days($credit); ?> 남아 있습니다. 선사용은 연차가 부족할 때 쓰는 제도라(제7항), 남은 연차를 먼저 쓰는 것이 원칙입니다. 그래도 필요하면 신청할 수 있고 승인자가 판단합니다.</p><?php } ?>
     <p class="bx-kind-note" data-for="carryover" hidden><strong>이월</strong> — 이번 연차 기간(<?php echo $periods ? html_escape($periods[0] . ' ~ ' . $periods[1]) : ''; ?>)에 남은 연차를 수당 대신 <strong>다음 연차 기간(<?php echo $periods ? html_escape($periods[2] . ' ~ ' . $periods[3]) : ''; ?>)으로 넘깁니다.</strong></p>
     <div class="bx-field">
       <label for="bxDays"><span data-for="advance">이번 연차 기간으로 당겨 쓸 일수</span><span data-for="carryover" hidden>다음 연차 기간으로 넘길 일수</span></label>

@@ -29,6 +29,8 @@ class Bxbalance_model extends CI_Model
 {
     public const KINDS = ['carryover', 'advance']; // what an employee asks for; 'settlement' is drafted by the approver
     public const ADVANCE_LIMIT = 7.0;
+    public const REMIND_DAYS = 3;   // an unsigned form is reminded this often
+    public const EXPIRE_DAYS = 14;  // and expires after this long (settlement consents do not expire)
     public const SIGNATURE_MAX_BYTES = 300000;
 
     /** Korean time for the request's timestamps: the PHP process runs in UTC, and a signature's time is read by people. */
@@ -348,6 +350,10 @@ class Bxbalance_model extends CI_Model
         if (!$user) {
             return ['error' => 'unknown_employee', 'message' => 'No user with this id.'];
         }
+        $advanced = $this->approvedAdvance($employeeId);
+        if ($days > $advanced) { // nothing to settle beyond the advance days that are approved and not yet deducted
+            return ['error' => 'no_advance', 'message' => 'More days than the approved advance not yet deducted.', 'advanced' => $advanced];
+        }
         $payTarget = mb_substr(trim(strip_tags($payTarget)), 0, 100) ?: '퇴직월 급여';
         $amount = (int) round($days * $dailyWage);
         $settlement = ['daily_wage' => $dailyWage, 'amount' => $amount, 'pay_target' => $payTarget, 'resign_date' => $resignDate];
@@ -375,6 +381,47 @@ class Bxbalance_model extends CI_Model
         }
         $this->db->where('id', $id)->update('bx_balance_requests', ['status' => 'declined', 'decided_at' => self::now(), 'decided_by' => $employeeId]);
         return ['status' => 'declined'];
+    }
+
+    /** The approver takes back a form they sent (a settlement consent or a corrected form) before the employee answers. */
+    public function recall(int $id, int $approverId): array
+    {
+        $req = $this->get($id);
+        if (!$req) {
+            return ['error' => 'unknown_request', 'message' => 'No request with this id.'];
+        }
+        if ($approverId <= 0 || $approverId !== $this->approverId()) {
+            return ['error' => 'not_approver', 'message' => 'Only the approver recalls a form.'];
+        }
+        $this->db->where('id', $id)->where('status', 'unsigned')->where('drafted_by IS NOT NULL', null, false)
+            ->update('bx_balance_requests', ['status' => 'recalled', 'decided_at' => self::now(), 'decided_by' => $approverId]);
+        if ($this->db->affected_rows() !== 1) {
+            return ['error' => 'not_unsigned', 'message' => 'Already answered, or not a form the approver sent.', 'status' => $req['status']];
+        }
+        return ['status' => 'recalled'];
+    }
+
+    /** Unsigned carry-over/advance forms older than EXPIRE_DAYS stop holding the advance limit (status expired). */
+    public function expireDrafts(): int
+    {
+        $this->db->where('status', 'unsigned')->where_in('kind', self::KINDS)
+            ->where('created_at <', date('Y-m-d H:i:s', strtotime(self::now()) - self::EXPIRE_DAYS * 86400))
+            ->update('bx_balance_requests', ['status' => 'expired', 'decided_at' => self::now()]);
+        return $this->db->affected_rows();
+    }
+
+    /** Unsigned forms whose last notice (creation or reminder) is REMIND_DAYS old: the bot reminds the employee. */
+    public function toRemind(): array
+    {
+        $before = date('Y-m-d H:i:s', strtotime(self::now()) - self::REMIND_DAYS * 86400);
+        return array_values(array_filter($this->listing(['status' => 'unsigned']),
+            fn($r) => ($r['sign_reminded_at'] ?: $r['created_at']) < $before));
+    }
+
+    /** How many documents wait for this employee's own signature. */
+    public function toSignCount(int $employeeId): int
+    {
+        return (int) $this->db->where('employee', $employeeId)->where('status', 'unsigned')->count_all_results('bx_balance_requests');
     }
 
     /** The employee withdraws their own carry-over or advance request before it is decided (unsigned or pending). */
@@ -440,6 +487,7 @@ class Bxbalance_model extends CI_Model
         $this->db->select('r.id, r.employee, r.kind, r.days, r.startdate, r.enddate, r.reason, r.status, r.created_at, r.decided_at, r.decided_by,'
             . ' r.deduct_from, r.notified, r.decision_notified, r.employee_signed_at, r.approver_signed_at, r.employee_hash, r.approver_hash,'
             . ' r.amount, r.drafted_by, r.sign_notified, r.revoked_at, r.revoke_reason, r.revoke_hash, r.revoke_notified, r.replaces,'
+            . ' r.reject_reason, r.sign_reminded_at, r.answer_notified, r.withdraw_notified,'
             . ' u.firstname, u.lastname, u.email')
             ->from('bx_balance_requests r')
             ->join('users u', 'u.id = r.employee')->order_by('r.id', 'desc')->limit($limit);
@@ -452,7 +500,7 @@ class Bxbalance_model extends CI_Model
     /**
      * The approver accepts or rejects a pending request. Returns ['status' => ...] or ['error' => ...].
      */
-    public function decide(int $id, int $approverId, string $decision, ?string $signature = null, string $ip = ''): array
+    public function decide(int $id, int $approverId, string $decision, ?string $signature = null, string $ip = '', string $reason = ''): array
     {
         $req = $this->get($id);
         if (!$req) {
@@ -472,6 +520,15 @@ class Bxbalance_model extends CI_Model
         if (!in_array($decision, ['approve', 'reject'], true)) {
             return ['error' => 'invalid_input', 'message' => 'decision is approve or reject.'];
         }
+        $reason = mb_substr(trim(strip_tags($reason)), 0, 500);
+        if ($decision === 'reject' && $reason === '') {
+            return ['error' => 'reason_required', 'message' => 'A rejection needs a reason.'];
+        }
+        $signedPeriods = $this->periods((int) $req['employee'], substr((string) $req['created_at'], 0, 10));
+        if ($decision === 'approve' && $signedPeriods !== null && self::now('Y-m-d') > $signedPeriods[1]) {
+            // The form names the period it was signed in; once that is over the days would land in a finished year.
+            return ['error' => 'period_ended', 'message' => 'The leave period this form was signed for has ended; reject it and ask for a new one.'];
+        }
         $approverSignature = null;
         if ($decision === 'approve') {
             $approverSignature = self::cleanSignature($signature);
@@ -481,6 +538,9 @@ class Bxbalance_model extends CI_Model
         }
         $employeeId = (int) $req['employee'];
         $update = ['status' => $decision === 'approve' ? 'approved' : 'rejected', 'decided_at' => self::now(), 'decided_by' => $approverId];
+        if ($decision === 'reject') {
+            $update['reject_reason'] = $reason;
+        }
         if ($approverSignature) {
             $update += ['approver_signature' => $approverSignature, 'approver_signed_at' => self::now(), 'approver_signed_ip' => substr($ip, 0, 45)];
         }
@@ -538,6 +598,42 @@ class Bxbalance_model extends CI_Model
      * seal chains on the approval's. A correction is a revoke plus a new form for the employee to sign
      * (Balance::correct), because the signed text changes.
      */
+    /**
+     * What revoking $req would do to leave already booked. The request added days to one period (an advance: the
+     * period it was signed in; a carry-over: the next one). If removing them leaves that period short, leave of
+     * the annual type that has not started yet is cancelled, latest first, until the balance is not negative.
+     * Leave that has started cannot be cancelled, so a shortage it causes blocks the revoke.
+     * Returns ['short' => days, 'leaves' => rows to cancel, 'blocked' => bool].
+     */
+    public function revokePlan(array $req): array
+    {
+        $employeeId = (int) $req['employee'];
+        $periods = $this->periods($employeeId, substr((string) $req['created_at'], 0, 10));
+        if ($periods === null) {
+            return ['short' => 0.0, 'leaves' => [], 'blocked' => false];
+        }
+        [$start, $end] = $req['kind'] === 'carryover' ? [$periods[2], $periods[3]] : [$periods[0], $periods[1]];
+        [$typeId, $typeName] = $this->annualType($employeeId);
+        $today = self::now('Y-m-d');
+        $this->load->model('leaves_model');
+        $balance = (float) $this->leaves_model->getLeavesTypeBalanceForEmployee($employeeId, $typeName, min(max($today, $start), $end));
+        // Requested leave is not in Jorani's balance yet, but it was asked for against these days too.
+        $future = $this->db->select('id, startdate, enddate, duration, status')->where('employee', $employeeId)->where('type', $typeId)
+            ->where_in('status', [LMS_REQUESTED, LMS_ACCEPTED])->where('startdate >', $today)
+            ->where('startdate >=', $start)->where('startdate <=', $end)->order_by('startdate', 'desc')->get('leaves')->result_array();
+        $requested = array_sum(array_map(fn($l) => (int) $l['status'] === LMS_REQUESTED ? (float) $l['duration'] : 0.0, $future));
+        $short = (float) $req['days'] - ($balance - $requested);
+        $cancel = [];
+        foreach ($future as $leave) {
+            if ($short <= 0) {
+                break;
+            }
+            $cancel[] = $leave;
+            $short -= (float) $leave['duration'];
+        }
+        return ['short' => max(0.0, $short), 'leaves' => $cancel, 'blocked' => $short > 0];
+    }
+
     public function revoke(int $id, int $approverId, string $reason): array
     {
         $req = $this->get($id);
@@ -554,7 +650,19 @@ class Bxbalance_model extends CI_Model
         if ($reason === '') {
             return ['error' => 'reason_required', 'message' => 'A reason is required.'];
         }
+        $plan = $this->revokePlan($req);
+        if ($plan['blocked']) {
+            return ['error' => 'used_already', 'message' => 'The days were already used by leave that has started.', 'short' => $plan['short']];
+        }
+        if ($plan['leaves']) { // sealed with the reason, so the record says which leave went with it
+            $reason = mb_substr($reason . ' / 함께 취소된 휴가: ' . implode(', ', array_map(
+                fn($l) => $l['startdate'] . '~' . $l['enddate'] . ' (' . rtrim(rtrim(number_format((float) $l['duration'], 1, '.', ''), '0'), '.') . '일)',
+                $plan['leaves'])), 0, 500);
+        }
         $this->db->trans_start();
+        if ($plan['leaves']) {
+            $this->db->where_in('id', array_column($plan['leaves'], 'id'))->update('leaves', ['status' => LMS_CANCELED]);
+        }
         $this->db->where('employee', (int) $req['employee'])->like('description', '#' . $id . ' ', 'both')->delete('entitleddays');
         $removed = $this->db->affected_rows();
         $this->db->where('id', $id)->update('bx_balance_requests', ['status' => 'revoked', 'revoked_at' => self::now(),
@@ -562,7 +670,7 @@ class Bxbalance_model extends CI_Model
         $r = $this->get($id);
         $this->db->where('id', $id)->update('bx_balance_requests', ['revoke_hash' => self::revokeSeal($r)]);
         $this->db->trans_complete();
-        return ['status' => 'revoked', 'entitled_rows_removed' => $removed];
+        return ['status' => 'revoked', 'entitled_rows_removed' => $removed, 'leaves_cancelled' => count($plan['leaves'])];
     }
 
     /** Ask the Slack bot to look at the feed now (a bare signal, no data); the bot's own poll covers a miss. */
@@ -579,7 +687,12 @@ class Bxbalance_model extends CI_Model
 
     public function markNotified(int $id, string $which): void
     {
-        $column = ['decision' => 'decision_notified', 'sign' => 'sign_notified', 'revoke' => 'revoke_notified'][$which] ?? 'notified';
+        if ($which === 'remind') {
+            $this->db->where('id', $id)->update('bx_balance_requests', ['sign_reminded_at' => self::now()]);
+            return;
+        }
+        $column = ['decision' => 'decision_notified', 'sign' => 'sign_notified', 'revoke' => 'revoke_notified',
+            'answer' => 'answer_notified', 'withdraw' => 'withdraw_notified'][$which] ?? 'notified';
         $this->db->where('id', $id)->update('bx_balance_requests', [$column => 1]);
     }
 }

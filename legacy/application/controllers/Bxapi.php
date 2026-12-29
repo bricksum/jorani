@@ -226,6 +226,7 @@ class Bxapi extends MY_RestController
             return;
         }
         $this->load->model('bxbalance_model');
+        $this->bxbalance_model->expireDrafts(); // the bot reads this every minute, so it doubles as the clock
         $approverId = $this->bxbalance_model->approverId();
         $approver = $approverId ? $this->users_model->getUsers($approverId) : null;
         $this->reply(200, [
@@ -240,6 +241,14 @@ class Bxapi extends MY_RestController
                 fn($r) => !empty($r['drafted_by']))),
             // approved requests the approver revoked, for the employee (mark with which=revoke)
             'revoked' => $this->bxbalance_model->listing(['status' => 'revoked', 'revoke_notified' => 0]),
+            // for the approver: settlement consents the employee answered (which=answer), and requests the employee
+            // withdrew after the approver had been told of them (which=withdraw)
+            'settled' => array_values(array_filter($this->bxbalance_model->listing(['kind' => 'settlement', 'answer_notified' => 0]),
+                fn($r) => in_array($r['status'], ['agreed', 'declined'], true))),
+            'withdrawn' => $this->bxbalance_model->listing(['status' => 'withdrawn', 'withdraw_notified' => 0, 'notified' => 1]),
+            // unsigned forms to remind the employee of (which=remind); they expire EXPIRE_DAYS after creation
+            'to_remind' => $this->bxbalance_model->toRemind(),
+            'expire_days' => Bxbalance_model::EXPIRE_DAYS,
         ]);
     }
 
@@ -253,7 +262,8 @@ class Bxapi extends MY_RestController
         $approverId = (int) $this->input->post('approver');
         $r = null;
         $this->actingAs($approverId, function () use (&$r, $id, $approverId) {
-            $r = $this->bxbalance_model->decide($id, $approverId, (string) $this->input->post('decision'));
+            $r = $this->bxbalance_model->decide($id, $approverId, (string) $this->input->post('decision'), null, '',
+                (string) $this->input->post('reason'));
         });
         if (isset($r['error'])) {
             $code = ['unknown_request' => 404, 'not_approver' => 403, 'not_pending' => 409][$r['error']] ?? 422;
